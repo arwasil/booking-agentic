@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Alt 2 deep dive — 5 IA variants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --text: #1e1e1e;
+    --muted: #757575;
+    --border: #cccccc;
+    --bg-page: #fafafa;
+    --bg-chrome: #ececec;
+    --bg-nav: #f8f8f8;
+    --bg-placeholder: #ececec;
+    --hl-yellow: #fff3bf;
+    --hl-yellow-stroke: #f59e0b;
+    --suc-green: #b2f2bb;
+    --suc-stroke: #15803d;
+    --ai-blue: #dbe4ff;
+    --ai-stroke: #2563eb;
+    --ai-tint: rgba(219, 228, 255, 0.55);
+    --warn-orange: #ffd8a8;
+    --warn-stroke: #d97706;
+    --accent: #8b5cf6;
+    --font-hand: 'Kalam', 'Comic Sans MS', cursive;
+    --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg-page); color: var(--text); font-family: var(--font-hand); }
+  sup { font-size: 0.7em; }
+
+  header.page { text-align: center; padding: 32px 16px 8px; }
+  header.page h1 { font-size: 28px; margin: 0; font-weight: 700; letter-spacing: -0.4px; }
+  header.page p.lead { color: var(--muted); margin: 8px auto 0; font-size: 13px; font-family: var(--font-ui); max-width: 760px; }
+
+  .premise {
+    max-width: 880px; margin: 18px auto 24px; padding: 16px 20px;
+    background: white; border: 1px dashed var(--border); border-radius: 12px;
+    font-family: var(--font-ui); font-size: 12.5px; color: var(--muted);
+  }
+  .premise strong { color: var(--text); }
+  .premise ul { margin: 8px 0 0; padding-left: 20px; }
+  .premise li { margin-bottom: 3px; }
+
+  /* alt header */
+  .alt { max-width: 1100px; margin: 0 auto 48px; padding: 0 16px; }
+  .alt h2 {
+    font-family: var(--font-hand); font-size: 22px; margin: 28px 0 6px; font-weight: 700;
+  }
+  .alt h2 .num { color: var(--ai-stroke); margin-right: 6px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .pill {
+    font-family: var(--font-ui); font-size: 11px; padding: 3px 9px; border-radius: 12px;
+    border: 1px solid var(--border); background: white; color: var(--muted);
+  }
+  .pill b { color: var(--text); font-weight: 600; }
+  .pill.ai { background: var(--ai-blue); border-color: var(--ai-stroke); color: var(--ai-stroke); }
+  .pill.outline { background: var(--hl-yellow); border-color: var(--hl-yellow-stroke); color: var(--hl-yellow-stroke); }
+  .pill.canvas { background: var(--suc-green); border-color: var(--suc-stroke); color: var(--suc-stroke); }
+  .alt .desc { font-family: var(--font-ui); font-size: 13px; color: var(--muted); margin: 6px 0 14px; max-width: 900px; }
+
+  /* frame */
+  .frame {
+    width: 100%; max-width: 1060px;
+    background: #ffffff;
+    border: 2px solid var(--text);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 2px 3px 0 rgba(0,0,0,0.06);
+  }
+  .chrome {
+    display: flex; align-items: center; gap: 8px;
+    height: 28px; padding: 0 12px;
+    background: var(--bg-chrome); border-bottom: 2px solid var(--text);
+    font-family: var(--font-ui); font-size: 12px; color: var(--muted);
+  }
+  .chrome .dots { display: flex; gap: 5px; }
+  .chrome .dots i { width: 9px; height: 9px; border-radius: 50%; background: #bababa; border: 1px solid #757575; }
+  .chrome .file { flex: 1; text-align: center; }
+
+  .body { display: grid; min-height: 580px; position: relative; }
+
+  /* ===== Sidebar shell — used by all 5 ===== */
+  .side {
+    background: var(--bg-nav);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .side .outline-area { flex: 1; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .side .ai-area {
+    background: var(--ai-tint); border-top: 1px solid #a5d8ff;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+  }
+
+  /* shared bits */
+  .side-h-trip {
+    background: white; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .side-h-trip .name { font-size: 14px; font-weight: 700; }
+  .side-h-trip .meta { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+  .side-h-trip .badge-row { margin-top: 5px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .side-h-trip .badge {
+    font-family: var(--font-ui); font-size: 10px; padding: 1px 7px; border-radius: 8px;
+    background: var(--suc-green); color: var(--suc-stroke); border: 1px solid var(--suc-stroke); font-weight: 600;
+  }
+  .side-h-trip .badge.code { background: white; border-color: var(--border); color: var(--muted); font-weight: 500; }
+
+  .label-mini {
+    font-size: 10px; color: var(--muted); font-family: var(--font-ui);
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .tree { display: flex; flex-direction: column; gap: 4px; }
+  .tree-node {
+    display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 6px;
+    font-size: 13px; cursor: pointer; font-family: var(--font-hand);
+  }
+  .tree-node .ic { width: 14px; text-align: center; color: var(--muted); }
+  .tree-node.act { background: var(--hl-yellow); border: 1.5px solid var(--hl-yellow-stroke); }
+  .tree-node .status { margin-left: auto; font-family: var(--font-ui); font-size: 10px; color: var(--muted); }
+  .tree-node .status.active { color: var(--hl-yellow-stroke); font-weight: 600; }
+  .tree-node .status.ready { color: var(--ai-stroke); }
+  .tree-sub { display: flex; flex-direction: column; gap: 2px; padding-left: 28px; }
+  .tree-sub div { font-size: 11px; color: var(--ai-stroke); font-family: var(--font-ui); padding: 1px 7px; border-radius: 4px; background: var(--ai-blue); border: 1px solid var(--ai-stroke); width: fit-content; }
+
+  .ai-h-row { display: flex; align-items: center; justify-content: space-between; }
+  .ai-h { font-size: 13px; font-weight: 700; color: var(--ai-stroke); font-family: var(--font-hand); }
+  .ai-context-tag { font-family: var(--font-ui); font-size: 9px; background: white; border: 1px solid var(--ai-stroke); color: var(--ai-stroke); padding: 1px 6px; border-radius: 8px; font-weight: 600; }
+  .ai-sub { font-size: 10px; color: var(--muted); font-family: var(--font-ui); }
+  .ai-bubble { background: white; border: 1px solid #a5d8ff; border-radius: 8px; padding: 6px 9px; font-size: 11px; font-family: var(--font-ui); }
+  .ai-bubble .lab { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .ai-btn { border: 1px solid var(--ai-stroke); background: white; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-family: var(--font-ui); color: var(--ai-stroke); text-align: left; cursor: pointer; }
+  .ai-input { border: 1.5px solid var(--text); border-radius: 16px; padding: 6px 10px; font-size: 11px; color: var(--muted); font-family: var(--font-ui); background: white; }
+
+  /* ===== Main canvas content ===== */
+  .canvas { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--font-hand); position: relative; }
+  .trip-hdr {
+    background: var(--hl-yellow); border: 2px solid var(--hl-yellow-stroke); border-radius: 8px;
+    padding: 12px 14px; position: relative;
+  }
+  .trip-hdr.hero { padding: 16px 18px; }
+  .trip-hdr .l1 { font-size: 16px; font-weight: 700; }
+  .trip-hdr.hero .l1 { font-size: 19px; }
+  .trip-hdr .l2 { font-size: 11px; color: var(--muted); font-family: var(--font-ui); margin-top: 3px; }
+  .trip-hdr .l3 { font-size: 11px; color: var(--muted); font-family: var(--font-ui); margin-top: 6px; display: flex; gap: 12px; }
+  .trip-hdr .l3 b { color: var(--text); font-weight: 600; }
+  .policy {
+    position: absolute; right: 12px; top: 12px;
+    background: var(--suc-green); border: 1px solid var(--suc-stroke);
+    border-radius: 12px; padding: 2px 10px;
+    font-family: var(--font-ui); font-size: 11px; color: var(--suc-stroke); font-weight: 600;
+  }
+  .sec-h {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 18px; font-weight: 700;
+  }
+  .sec-h .sub { font-family: var(--font-ui); font-size: 11px; color: var(--muted); font-weight: 400; }
+  .ai-banner {
+    background: var(--ai-blue); border: 1px solid var(--ai-stroke); border-radius: 6px;
+    padding: 7px 11px; font-family: var(--font-ui); font-size: 12px; color: var(--ai-stroke);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .ai-banner .links { font-family: var(--font-ui); font-size: 11px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--ai-blue); border: 1px solid var(--ai-stroke); color: var(--ai-stroke); border-radius: 14px; padding: 3px 10px; font-family: var(--font-ui); font-size: 11px; font-weight: 500; }
+  .fcard { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 8px; background: white; position: relative; }
+  .fcard.top { border: 2px solid var(--suc-stroke); }
+  .fcard .airline { font-size: 12px; color: var(--muted); font-family: var(--font-ui); }
+  .fcard .times { font-size: 15px; font-weight: 700; }
+  .fcard .meta { font-size: 11px; color: var(--muted); font-family: var(--font-ui); margin-top: 2px; }
+  .fcard .meta.warn { color: var(--warn-stroke); }
+  .fcard .price { font-size: 16px; font-weight: 700; color: var(--suc-stroke); align-self: center; font-family: var(--font-ui); }
+  .pickbadge { position: absolute; right: 10px; top: -9px; background: var(--suc-green); border: 1px solid var(--suc-stroke); border-radius: 12px; padding: 1px 9px; font-family: var(--font-ui); font-size: 10px; color: var(--suc-stroke); font-weight: 600; }
+
+  /* ===== ALT-specific tweaks ===== */
+  /* Alt 1 — Minimal (220 sidebar) */
+  .alt1 .body { grid-template-columns: 220px 1fr; }
+  .alt1 .side .ai-area { padding: 8px 10px; gap: 4px; }
+  .alt1 .ai-mini-status {
+    display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 10px; color: var(--ai-stroke);
+  }
+  .alt1 .ai-mini-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ai-stroke); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Alt 2 — Status-rich outline */
+  .alt2 .body { grid-template-columns: 260px 1fr; }
+  .alt2 .budget-meter {
+    margin-top: 8px;
+    background: var(--bg-nav); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+    font-family: var(--font-ui); font-size: 11px;
+  }
+  .alt2 .budget-meter .bar { height: 6px; background: var(--bg-placeholder); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .alt2 .budget-meter .bar > div { height: 100%; background: var(--suc-stroke); width: 60%; border-radius: 3px; }
+  .alt2 .budget-meter .lbl { display: flex; justify-content: space-between; }
+  .alt2 .budget-meter .lbl .l { color: var(--muted); }
+  .alt2 .budget-meter .lbl .v { color: var(--text); font-weight: 600; }
+  .alt2 .section-row {
+    display: flex; flex-direction: column; gap: 4px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 6px; background: white; font-family: var(--font-hand);
+  }
+  .alt2 .section-row.act { border: 2px solid var(--hl-yellow-stroke); background: var(--hl-yellow); }
+  .alt2 .section-row.queued { background: var(--bg-nav); }
+  .alt2 .section-row .head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+  .alt2 .section-row .head .right { font-family: var(--font-ui); font-size: 10px; font-weight: 500; color: var(--muted); }
+  .alt2 .section-row .head .right.active { color: var(--hl-yellow-stroke); }
+  .alt2 .section-row .head .right.ready { color: var(--ai-stroke); }
+  .alt2 .section-row .preview { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+  .alt2 .section-row .sub-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+  .alt2 .section-row .sub-tag { font-family: var(--font-ui); font-size: 10px; color: var(--ai-stroke); background: var(--ai-blue); border: 1px solid var(--ai-stroke); padding: 1px 6px; border-radius: 8px; }
+
+  /* Alt 3 — Conversation thread */
+  .alt3 .body { grid-template-columns: 280px 1fr; }
+  .alt3 .side { display: grid; grid-template-rows: 1fr 1px 260px; }
+  .alt3 .side .outline-area { padding-bottom: 4px; min-height: 0; }
+  .alt3 .side .divider { background: #a5d8ff; }
+  .alt3 .side .ai-area { background: var(--ai-tint); border-top: 0; overflow-y: auto; padding: 10px 12px; }
+  .alt3 .convo { display: flex; flex-direction: column; gap: 6px; }
+  .alt3 .msg { padding: 6px 9px; border-radius: 10px; font-family: var(--font-ui); font-size: 11px; line-height: 1.35; max-width: 90%; }
+  .alt3 .msg.user { background: var(--bg-nav); border: 1px solid var(--border); align-self: flex-end; color: var(--text); }
+  .alt3 .msg.ai { background: white; border: 1px solid #a5d8ff; align-self: flex-start; }
+  .alt3 .msg .role { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; font-weight: 600; }
+  .alt3 .msg.user .role { color: var(--accent); }
+  .alt3 .msg.ai .role { color: var(--ai-stroke); }
+  .alt3 .msg .typing { font-style: italic; color: var(--muted); }
+
+  /* Alt 4 — Action log */
+  .alt4 .body { grid-template-columns: 260px 1fr; }
+  .alt4 .timeline { display: flex; flex-direction: column; gap: 4px; position: relative; padding-left: 4px; }
+  .alt4 .timeline::before {
+    content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 1.5px; background: #a5d8ff;
+  }
+  .alt4 .tl-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 4px 0;
+    font-family: var(--font-ui); font-size: 11px; line-height: 1.3;
+  }
+  .alt4 .tl-dot {
+    width: 14px; height: 14px; border-radius: 50%; background: white; border: 1.5px solid var(--suc-stroke); color: var(--suc-stroke); font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; margin-top: 1px; z-index: 1; font-family: var(--font-ui);
+  }
+  .alt4 .tl-dot.run { border-color: var(--hl-yellow-stroke); color: var(--hl-yellow-stroke); }
+  .alt4 .tl-content { flex: 1; }
+  .alt4 .tl-time { color: var(--muted); font-size: 9px; margin-left: 4px; }
+  .alt4 .tl-detail { color: var(--muted); font-size: 10px; margin-top: 1px; }
+
+  /* Alt 5 — Contextual */
+  .alt5 .body { grid-template-columns: 260px 1fr; }
+  .alt5 .ai-context-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+    background: white; border: 1px solid var(--ai-stroke); border-radius: 14px;
+    font-family: var(--font-ui); font-size: 10px; color: var(--ai-stroke); font-weight: 600;
+  }
+  .alt5 .ai-context-pill .changes { color: var(--muted); font-weight: 500; }
+  .alt5 .preview-box {
+    margin-top: 4px; padding: 7px 10px; background: white; border: 1px dashed #a5d8ff; border-radius: 6px;
+    font-family: var(--font-ui); font-size: 10px; color: var(--muted);
+  }
+  .alt5 .preview-box b { color: var(--ai-stroke); }
+
+  /* ===== Alt 6 — Combined (hero canvas + status-rich items + convo thread) ===== */
+  .alt6 .body { grid-template-columns: 280px 1fr; }
+  .alt6 .side { display: grid; grid-template-rows: 1fr 1px 280px; }
+  .alt6 .side .outline-area { padding-bottom: 4px; min-height: 0; }
+  .alt6 .side .divider { background: #a5d8ff; }
+  .alt6 .side .ai-area { background: var(--ai-tint); border-top: 0; overflow-y: auto; padding: 10px 12px; }
+  .alt6 .section-row {
+    display: flex; flex-direction: column; gap: 4px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 6px; background: white; font-family: var(--font-hand);
+  }
+  .alt6 .section-row.act { border: 2px solid var(--hl-yellow-stroke); background: var(--hl-yellow); }
+  .alt6 .section-row.queued { background: var(--bg-nav); }
+  .alt6 .section-row .head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+  .alt6 .section-row .head .right { font-family: var(--font-ui); font-size: 10px; font-weight: 500; color: var(--muted); }
+  .alt6 .section-row .head .right.active { color: var(--hl-yellow-stroke); }
+  .alt6 .section-row .head .right.ready { color: var(--ai-stroke); }
+  .alt6 .section-row .preview { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+  .alt6 .section-row .sub-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+  .alt6 .section-row .sub-tag { font-family: var(--font-ui); font-size: 10px; color: var(--ai-stroke); background: var(--ai-blue); border: 1px solid var(--ai-stroke); padding: 1px 6px; border-radius: 8px; }
+  .alt6 .convo { display: flex; flex-direction: column; gap: 6px; }
+  .alt6 .msg { padding: 6px 9px; border-radius: 10px; font-family: var(--font-ui); font-size: 11px; line-height: 1.35; max-width: 90%; }
+  .alt6 .msg.user { background: var(--bg-nav); border: 1px solid var(--border); align-self: flex-end; }
+  .alt6 .msg.ai { background: white; border: 1px solid #a5d8ff; align-self: flex-start; }
+  .alt6 .msg .role { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; font-weight: 600; }
+  .alt6 .msg.user .role { color: var(--accent); }
+  .alt6 .msg.ai .role { color: var(--ai-stroke); }
+
+  .combo-badge {
+    display: inline-block; font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+    background: var(--accent); color: white; padding: 2px 10px; border-radius: 12px;
+    margin-left: 8px; vertical-align: middle;
+  }
+
+  /* ===== Comparison table ===== */
+  .compare {
+    max-width: 1100px; margin: 36px auto 60px; padding: 0 16px;
+    font-family: var(--font-ui);
+  }
+  .compare h3 { font-family: var(--font-hand); font-size: 22px; margin: 0 0 12px; }
+  .compare table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .compare th, .compare td { padding: 9px 11px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .compare th { background: var(--bg-nav); font-weight: 600; font-size: 11px; }
+  .compare .pro { color: var(--suc-stroke); }
+  .compare .con { color: var(--warn-stroke); }
+
+  .ui { font-family: var(--font-ui); }
+  .text-muted { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>Alt 2 deep dive — 5 IA explorations</h1>
+  <p class="lead">Same skeleton: trip outline (Flight / Hotel / Add-ons) + Pro AI both live in the <b>left sidebar</b>. Pro AI sits at the bottom and is contextual to the active section. Varying how the outline is laid out, how Pro AI presents itself, and where trip identity lives.</p>
+</header>
+
+<div class="premise">
+  <strong>Locked constraints across all 5</strong>
+  <ul>
+    <li>Left sidebar contains the <b>trip outline</b> (F / H / A as children of the trip)</li>
+    <li><b>Pro AI lives at the bottom of that sidebar</b>, contextual to the active section</li>
+    <li>This screen appears <b>after</b> the user clicks "+ New Trip" — there's no "recent trips" list to crowd things</li>
+    <li>Main canvas always shows the <b>active section</b> in full (currently Flight)</li>
+  </ul>
+</div>
+
+<!-- ====================================================================
+     Alt 1 — Minimal, power-user
+==================================================================== -->
+<section class="alt">
+  <h2><span class="num">1.</span>Minimal — narrow sidebar, hero header in canvas</h2>
+  <div class="pills">
+    <span class="pill outline">Sidebar 220px (tight)</span>
+    <span class="pill canvas">Trip header → <b>main canvas hero</b></span>
+    <span class="pill ai">AI bottom → <b>1-line status + input only</b></span>
+  </div>
+  <p class="desc">Power-user setup: narrow sidebar saves real estate, AI is just an input bar plus a tiny "currently doing X" status. Trip identity gets a commanding hero treatment in the main canvas instead of competing for space in the sidebar.</p>
+
+  <div class="frame alt1">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="file">travelstop / new trip</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="outline-area">
+          <div class="ui text-muted" style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Trip outline</div>
+          <div class="tree">
+            <div class="tree-node act">
+              <span class="ic">✦</span><span>Flight</span>
+              <span class="status active">searching</span>
+            </div>
+            <div class="tree-sub">
+              <div>SIN→NRT</div>
+              <div>Mon AM</div>
+              <div>Eco</div>
+              <div>Star Alliance</div>
+            </div>
+            <div class="tree-node"><span class="ic">▢</span><span>Hotel</span><span class="status">pending</span></div>
+            <div class="tree-node"><span class="ic">▢</span><span>Add-ons</span><span class="status">pending</span></div>
+          </div>
+        </div>
+        <div class="ai-area">
+          <div class="ai-mini-status"><span class="dot"></span>Pro AI: ranking 14 options…</div>
+          <div class="ai-input">✦ Ask Pro AI…  <span style="float:right;font-size:9px;background:var(--bg-nav);border:1px solid var(--border);border-radius:3px;padding:0 4px;">⌘K</span></div>
+        </div>
+      </aside>
+      <main class="canvas">
+        <div class="trip-hdr hero">
+          <div class="l1">Tokyo  ·  20–24 May  ·  5 travelers</div>
+          <div class="l2">Eng. offsite  ·  ENG-OFF-26  ·  Approver: M. Lin</div>
+          <div class="l3">
+            <span><b>Budget</b> S$1,200 pp</span>
+            <span><b>Total est.</b> S$8,400</span>
+            <span><b>Booker</b> wasil@</span>
+          </div>
+          <span class="policy">Policy ✓</span>
+        </div>
+        <div class="sec-h">Flight <span class="sub">Pro AI applied 4 filters · 14 results</span></div>
+        <div class="chips">
+          <span class="chip">SIN→NRT</span><span class="chip">Mon AM</span><span class="chip">Economy</span><span class="chip">Star Alliance</span><span class="chip">≤ 2 stops</span>
+        </div>
+        <div class="fcard top">
+          <span class="pickbadge">AI top pick</span>
+          <div>
+            <div class="airline">SQ 638  ·  Singapore Airlines</div>
+            <div class="times">21:55  →  05:30<sup>+1</sup></div>
+            <div class="meta">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t</div>
+          </div>
+          <div class="price">S$1,180</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">NH 802  ·  ANA</div>
+            <div class="times">09:00  →  17:15</div>
+            <div class="meta">Direct  ·  6h 45m  ·  5 seats</div>
+          </div>
+          <div class="price">S$1,420</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">TR 802  ·  Scoot</div>
+            <div class="times">06:00  →  14:30</div>
+            <div class="meta warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+          </div>
+          <div class="price">S$680</div>
+        </div>
+        <div class="ui text-muted" style="font-size:11px;">+ 11 more options</div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================
+     Alt 2 — Status-rich outline
+==================================================================== -->
+<section class="alt">
+  <h2><span class="num">2.</span>Status-rich outline — sections show progress + preview</h2>
+  <div class="pills">
+    <span class="pill outline">Sidebar 260px with <b>per-section status & preview</b></span>
+    <span class="pill canvas">Trip header → <b>sidebar top</b> (compact card)</span>
+    <span class="pill ai">AI bottom → <b>quick refines + input</b></span>
+  </div>
+  <p class="desc">Each F/H/A row in the sidebar is a status panel: a count, a preview line, sub-tags for applied filters. You can feel the whole trip's state from the sidebar alone. Trip header (with budget meter) lives compact at sidebar top.</p>
+
+  <div class="frame alt2">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="file">travelstop / new trip — Tokyo offsite</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="outline-area">
+          <div class="side-h-trip">
+            <div class="name">Tokyo offsite</div>
+            <div class="meta">20–24 May  ·  5 travelers</div>
+            <div class="badge-row">
+              <span class="badge">Policy ✓</span>
+              <span class="badge code">ENG-OFF-26</span>
+            </div>
+            <div class="budget-meter">
+              <div class="lbl"><span class="l">Budget pp</span><span class="v">S$716 / S$1,200</span></div>
+              <div class="bar"><div></div></div>
+            </div>
+          </div>
+          <div class="label-mini">Trip items</div>
+          <div class="section-row act">
+            <div class="head"><span>✦ Flight</span><span class="right active">searching · 14 results</span></div>
+            <div class="preview">SQ 638 top pick · S$1,180 · direct</div>
+            <div class="sub-tags">
+              <span class="sub-tag">SIN→NRT</span><span class="sub-tag">Mon AM</span><span class="sub-tag">Eco</span><span class="sub-tag">Star Alliance</span>
+            </div>
+          </div>
+          <div class="section-row queued">
+            <div class="head"><span>▢ Hotel</span><span class="right ready">11 prepared</span></div>
+            <div class="preview">Near Shibuya (venue) · 7 within corp rate</div>
+          </div>
+          <div class="section-row queued">
+            <div class="head"><span>▢ Add-ons</span><span class="right ready">4 likely</span></div>
+            <div class="preview">eSIM · transfer · insurance · baggage · ~S$310</div>
+          </div>
+        </div>
+        <div class="ai-area">
+          <div class="ai-h-row">
+            <div class="ai-h">✦ Pro AI</div>
+            <div class="ai-sub">helping with Flight</div>
+          </div>
+          <button class="ai-btn">+ Morning only</button>
+          <button class="ai-btn">+ Direct only</button>
+          <button class="ai-btn">+ Swap dates ±2d</button>
+          <div class="ai-input">Ask about your flight…</div>
+        </div>
+      </aside>
+      <main class="canvas">
+        <div class="sec-h" style="margin-top:0;">Flight <span class="sub">Pro AI applied 4 filters automatically</span></div>
+        <div class="ai-banner">
+          <span>✦ Filtered by your travel policy: economy, ≤ 2 stops, Star Alliance carriers</span>
+          <span class="links">undo  ·  why?</span>
+        </div>
+        <div class="chips">
+          <span class="chip">SIN→NRT</span><span class="chip">Mon AM</span><span class="chip">Economy</span><span class="chip">Star Alliance</span>
+        </div>
+        <div class="fcard top">
+          <span class="pickbadge">AI top pick</span>
+          <div>
+            <div class="airline">SQ 638  ·  Singapore Airlines</div>
+            <div class="times">21:55  →  05:30<sup>+1</sup></div>
+            <div class="meta">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t  ·  12% under budget</div>
+          </div>
+          <div class="price">S$1,180</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">NH 802  ·  ANA</div>
+            <div class="times">09:00  →  17:15</div>
+            <div class="meta">Direct  ·  6h 45m  ·  5 seats  ·  CO₂ 1.3t</div>
+          </div>
+          <div class="price">S$1,420</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">TR 802  ·  Scoot</div>
+            <div class="times">06:00  →  14:30</div>
+            <div class="meta warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+          </div>
+          <div class="price">S$680</div>
+        </div>
+        <div class="ui text-muted" style="font-size:11px;">+ 11 more options below</div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================
+     Alt 3 — AI as conversation thread (substantial bottom panel)
+==================================================================== -->
+<section class="alt">
+  <h2><span class="num">3.</span>AI as a real conversation — sidebar split 60/40</h2>
+  <div class="pills">
+    <span class="pill outline">Sidebar 280px <b>vertically split</b></span>
+    <span class="pill canvas">Trip header → <b>main canvas top</b></span>
+    <span class="pill ai">AI bottom → <b>40% of sidebar height, full chat</b></span>
+  </div>
+  <p class="desc">Give the AI real estate to be a thinking partner. Bottom 40% of the sidebar is a scrollable conversation. The trip outline lives compact in the top 60%. Closest to ChatGPT's left rail but with structured outline above.</p>
+
+  <div class="frame alt3">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="file">travelstop / new trip — Tokyo offsite</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="outline-area">
+          <div class="side-h-trip">
+            <div class="name">Tokyo offsite</div>
+            <div class="meta">20–24 May  ·  5 travelers  ·  ENG-OFF-26</div>
+            <div class="badge-row">
+              <span class="badge">Policy ✓</span>
+            </div>
+          </div>
+          <div class="label-mini">Items</div>
+          <div class="tree">
+            <div class="tree-node act">
+              <span class="ic">✦</span><span>Flight</span>
+              <span class="status active">searching</span>
+            </div>
+            <div class="tree-sub">
+              <div>SIN→NRT</div>
+              <div>Mon AM</div>
+              <div>Eco</div>
+              <div>Star Alliance</div>
+            </div>
+            <div class="tree-node"><span class="ic">▢</span><span>Hotel</span><span class="status">pending</span></div>
+            <div class="tree-node"><span class="ic">▢</span><span>Add-ons</span><span class="status">pending</span></div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="ai-area">
+          <div class="ai-h-row">
+            <div class="ai-h">✦ Pro AI</div>
+            <span class="ai-context-tag">Flight</span>
+          </div>
+          <div class="ai-sub" style="margin-bottom:2px;">conversation · 4 messages</div>
+          <div class="convo">
+            <div class="msg user">
+              <div class="role">You</div>
+              Engineering offsite to Tokyo May 20–24, 5 ppl, ~S$1,200 pp budget
+            </div>
+            <div class="msg ai">
+              <div class="role">Pro AI</div>
+              Got it. Reading your travel policy now.
+            </div>
+            <div class="msg ai">
+              <div class="role">Pro AI</div>
+              Filtered to Star Alliance carriers, economy, ≤ 2 stops. Mon AM departures based on your past trips.
+            </div>
+            <div class="msg ai">
+              <div class="role">Pro AI</div>
+              Found 14 options. SQ 638 is the top pick — direct, 12% under budget.
+              <span class="typing"> · ranking complete</span>
+            </div>
+          </div>
+          <div class="ai-input">Reply to Pro AI…</div>
+        </div>
+      </aside>
+      <main class="canvas">
+        <div class="trip-hdr" style="padding:9px 12px;">
+          <div class="l1" style="font-size:14px;">Tokyo  ·  20–24 May  ·  5 travelers</div>
+          <span class="policy">Policy ✓</span>
+        </div>
+        <div class="sec-h">Flight <span class="sub">14 results · sorted by AI rank</span></div>
+        <div class="chips">
+          <span class="chip">SIN→NRT</span><span class="chip">Mon AM</span><span class="chip">Economy</span><span class="chip">Star Alliance</span>
+        </div>
+        <div class="fcard top">
+          <span class="pickbadge">AI top pick</span>
+          <div>
+            <div class="airline">SQ 638  ·  Singapore Airlines</div>
+            <div class="times">21:55  →  05:30<sup>+1</sup></div>
+            <div class="meta">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t</div>
+          </div>
+          <div class="price">S$1,180</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">NH 802  ·  ANA</div>
+            <div class="times">09:00  →  17:15</div>
+            <div class="meta">Direct  ·  6h 45m  ·  5 seats</div>
+          </div>
+          <div class="price">S$1,420</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">TR 802  ·  Scoot</div>
+            <div class="times">06:00  →  14:30</div>
+            <div class="meta warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+          </div>
+          <div class="price">S$680</div>
+        </div>
+        <div class="ui text-muted" style="font-size:11px;">+ 11 more options</div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================
+     Alt 4 — AI as action log / transcript
+==================================================================== -->
+<section class="alt">
+  <h2><span class="num">4.</span>AI as an action log — transparent thinking timeline</h2>
+  <div class="pills">
+    <span class="pill outline">Sidebar 260px</span>
+    <span class="pill canvas">Trip header → <b>sidebar top</b></span>
+    <span class="pill ai">AI bottom → <b>activity timeline + input</b></span>
+  </div>
+  <p class="desc">Instead of chat bubbles, AI shows its work as a transparent activity log — what it read, what it filtered, what it ranked. Builds trust (auditability) and surfaces the "agentic" nature without text walls. Each row is a clickable action you can inspect or undo.</p>
+
+  <div class="frame alt4">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="file">travelstop / new trip — Tokyo offsite</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="outline-area">
+          <div class="side-h-trip">
+            <div class="name">Tokyo offsite</div>
+            <div class="meta">20–24 May  ·  5 travelers  ·  ENG-OFF-26</div>
+            <div class="badge-row">
+              <span class="badge">Policy ✓</span>
+              <span class="badge code">S$1,200 pp</span>
+            </div>
+          </div>
+          <div class="label-mini">Items</div>
+          <div class="tree">
+            <div class="tree-node act">
+              <span class="ic">✦</span><span>Flight</span>
+              <span class="status active">searching</span>
+            </div>
+            <div class="tree-sub">
+              <div>SIN→NRT</div>
+              <div>Mon AM</div>
+              <div>Eco</div>
+              <div>Star Alliance</div>
+            </div>
+            <div class="tree-node"><span class="ic">▢</span><span>Hotel</span><span class="status">pending</span></div>
+            <div class="tree-node"><span class="ic">▢</span><span>Add-ons</span><span class="status">pending</span></div>
+          </div>
+        </div>
+        <div class="ai-area">
+          <div class="ai-h-row">
+            <div class="ai-h">✦ Pro AI · activity</div>
+            <span class="ai-sub">flight context</span>
+          </div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-dot">✓</div>
+              <div class="tl-content">
+                Read travel policy <span class="tl-time">14:23</span>
+                <div class="tl-detail">economy · ≤2 stops · approved carriers</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot">✓</div>
+              <div class="tl-content">
+                Filtered carriers <span class="tl-time">14:23</span>
+                <div class="tl-detail">SQ · NH · UA · TG · OZ</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot">✓</div>
+              <div class="tl-content">
+                Checked seat availability <span class="tl-time">14:24</span>
+                <div class="tl-detail">5 seats found across 14 options</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot run">⟳</div>
+              <div class="tl-content">
+                Ranking by policy + cost <span class="tl-time">now</span>
+                <div class="tl-detail">scoring 14 candidates…</div>
+              </div>
+            </div>
+          </div>
+          <div class="ai-input">Ask follow-up…</div>
+        </div>
+      </aside>
+      <main class="canvas">
+        <div class="sec-h" style="margin-top:0;">Flight <span class="sub">Pro AI applied 4 filters</span></div>
+        <div class="chips">
+          <span class="chip">SIN→NRT</span><span class="chip">Mon AM</span><span class="chip">Economy</span><span class="chip">Star Alliance</span>
+        </div>
+        <div class="fcard top">
+          <span class="pickbadge">AI top pick</span>
+          <div>
+            <div class="airline">SQ 638  ·  Singapore Airlines</div>
+            <div class="times">21:55  →  05:30<sup>+1</sup></div>
+            <div class="meta">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t</div>
+          </div>
+          <div class="price">S$1,180</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">NH 802  ·  ANA</div>
+            <div class="times">09:00  →  17:15</div>
+            <div class="meta">Direct  ·  6h 45m  ·  5 seats</div>
+          </div>
+          <div class="price">S$1,420</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">TR 802  ·  Scoot</div>
+            <div class="times">06:00  →  14:30</div>
+            <div class="meta warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+          </div>
+          <div class="price">S$680</div>
+        </div>
+        <div class="ui text-muted" style="font-size:11px;">+ 11 more options · click any timeline action to inspect / undo</div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================
+     Alt 5 — Contextual AI (panel adapts by section)
+==================================================================== -->
+<section class="alt">
+  <h2><span class="num">5.</span>Contextual AI — panel content adapts to the active section</h2>
+  <div class="pills">
+    <span class="pill outline">Sidebar 260px</span>
+    <span class="pill canvas">Trip header → <b>sidebar top</b></span>
+    <span class="pill ai">AI bottom → <b>fully changes by active section</b></span>
+  </div>
+  <p class="desc">The AI panel header, quick actions, and reasoning all swap based on which F/H/A section is active. Click Hotel in the tree and the AI re-focuses: from flight refinements to hotel-area, corp-rate, breakfast suggestions. Visualized below with a "what happens if I switch" peek.</p>
+
+  <div class="frame alt5">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="file">travelstop / new trip — Tokyo offsite</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="outline-area">
+          <div class="side-h-trip">
+            <div class="name">Tokyo offsite</div>
+            <div class="meta">20–24 May  ·  5 travelers</div>
+            <div class="badge-row">
+              <span class="badge">Policy ✓</span>
+              <span class="badge code">ENG-OFF-26</span>
+            </div>
+          </div>
+          <div class="label-mini">Items</div>
+          <div class="tree">
+            <div class="tree-node act">
+              <span class="ic">✦</span><span>Flight</span>
+              <span class="status active">active</span>
+            </div>
+            <div class="tree-sub">
+              <div>SIN→NRT</div>
+              <div>Mon AM</div>
+              <div>Star Alliance</div>
+            </div>
+            <div class="tree-node"><span class="ic">▢</span><span>Hotel</span><span class="status">switch →</span></div>
+            <div class="tree-node"><span class="ic">▢</span><span>Add-ons</span><span class="status">switch →</span></div>
+          </div>
+        </div>
+        <div class="ai-area">
+          <div class="ai-h-row">
+            <div class="ai-h">✦ Pro AI</div>
+            <span class="ai-context-pill">FLIGHT mode</span>
+          </div>
+          <div class="ai-sub">refines & questions about your flight</div>
+          <button class="ai-btn">+ Morning only</button>
+          <button class="ai-btn">+ Hide 1-stops</button>
+          <button class="ai-btn">+ Try ± 2 days</button>
+          <button class="ai-btn">? Why SQ 638?</button>
+          <div class="ai-input">Ask about flight…</div>
+          <div class="preview-box">
+            <span style="text-transform:uppercase;letter-spacing:0.4px;font-weight:700;color:var(--ai-stroke);">If you switch to Hotel ↓</span><br/>
+            Panel becomes: <b>Near Shibuya · Corp rate only · 4★ and up · Why this one?</b>
+          </div>
+        </div>
+      </aside>
+      <main class="canvas">
+        <div class="sec-h" style="margin-top:0;">Flight <span class="sub">Pro AI applied 4 filters</span></div>
+        <div class="ai-banner">
+          <span>✦ Pro AI is in <b>Flight</b> mode — refinements below adapt to this section</span>
+          <span class="links">switch context ▾</span>
+        </div>
+        <div class="chips">
+          <span class="chip">SIN→NRT</span><span class="chip">Mon AM</span><span class="chip">Economy</span><span class="chip">Star Alliance</span>
+        </div>
+        <div class="fcard top">
+          <span class="pickbadge">AI top pick</span>
+          <div>
+            <div class="airline">SQ 638  ·  Singapore Airlines</div>
+            <div class="times">21:55  →  05:30<sup>+1</sup></div>
+            <div class="meta">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t</div>
+          </div>
+          <div class="price">S$1,180</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">NH 802  ·  ANA</div>
+            <div class="times">09:00  →  17:15</div>
+            <div class="meta">Direct  ·  6h 45m  ·  5 seats</div>
+          </div>
+          <div class="price">S$1,420</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">TR 802  ·  Scoot</div>
+            <div class="times">06:00  →  14:30</div>
+            <div class="meta warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+          </div>
+          <div class="price">S$680</div>
+        </div>
+        <div class="ui text-muted" style="font-size:11px;">+ 11 more options</div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================
+     Alt 6 — Combined (Alt 3 base + Alt 1 hero + Alt 2 items)
+==================================================================== -->
+<section class="alt">
+  <h2><span class="num">6.</span>Combined — convo AI + hero header + status-rich items <span class="combo-badge">★ 1 + 2 + 3</span></h2>
+  <div class="pills">
+    <span class="pill canvas">Trip header → <b>main canvas hero</b> (from #1)</span>
+    <span class="pill outline">Trip items → <b>status-rich rows</b> (from #2)</span>
+    <span class="pill ai">AI bottom → <b>conversation thread</b> (from #3)</span>
+  </div>
+  <p class="desc">Sidebar drops the trip header card — trip identity gets a commanding hero treatment in the main canvas (Alt 1's move). Sidebar top is just the status-rich trip items (Alt 2's pattern), so you feel the whole trip's state. Sidebar bottom 40% is a real conversation thread (Alt 3) — AI gets room to be a partner. No "recent trips" since this is the post-"+ New Trip" screen.</p>
+
+  <div class="frame alt6">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="file">travelstop / new trip — Tokyo offsite</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <div class="outline-area">
+          <div class="label-mini">Trip items</div>
+          <div class="section-row act">
+            <div class="head"><span>✦ Flight</span><span class="right active">searching · 14 results</span></div>
+            <div class="preview">SQ 638 top pick · S$1,180 · direct</div>
+            <div class="sub-tags">
+              <span class="sub-tag">SIN→NRT</span><span class="sub-tag">Mon AM</span><span class="sub-tag">Eco</span><span class="sub-tag">Star Alliance</span>
+            </div>
+          </div>
+          <div class="section-row queued">
+            <div class="head"><span>▢ Hotel</span><span class="right ready">11 prepared</span></div>
+            <div class="preview">Near Shibuya (venue) · 7 within corp rate</div>
+          </div>
+          <div class="section-row queued">
+            <div class="head"><span>▢ Add-ons</span><span class="right ready">4 likely</span></div>
+            <div class="preview">eSIM · transfer · insurance · baggage · ~S$310</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="ai-area">
+          <div class="ai-h-row">
+            <div class="ai-h">✦ Pro AI</div>
+            <span class="ai-context-tag">Flight</span>
+          </div>
+          <div class="ai-sub" style="margin-bottom:2px;">conversation · 4 messages</div>
+          <div class="convo">
+            <div class="msg user">
+              <div class="role">You</div>
+              Engineering offsite to Tokyo May 20–24, 5 ppl, ~S$1,200 pp budget
+            </div>
+            <div class="msg ai">
+              <div class="role">Pro AI</div>
+              Got it. Reading your travel policy.
+            </div>
+            <div class="msg ai">
+              <div class="role">Pro AI</div>
+              Filtered to Star Alliance, economy, ≤ 2 stops. Mon AM departures from your past trips.
+            </div>
+            <div class="msg ai">
+              <div class="role">Pro AI</div>
+              Found 14 flights. SQ 638 is top pick — 12% under budget. Hotels & add-ons already prepared.
+            </div>
+          </div>
+          <div class="ai-input">Reply to Pro AI…</div>
+        </div>
+      </aside>
+      <main class="canvas">
+        <div class="trip-hdr hero">
+          <div class="l1">Tokyo  ·  20–24 May  ·  5 travelers</div>
+          <div class="l2">Eng. offsite  ·  ENG-OFF-26  ·  Approver: M. Lin</div>
+          <div class="l3">
+            <span><b>Budget</b> S$1,200 pp</span>
+            <span><b>Total est.</b> S$8,400</span>
+            <span><b>Booker</b> wasil@</span>
+          </div>
+          <span class="policy">Policy ✓</span>
+        </div>
+        <div class="sec-h">Flight <span class="sub">Pro AI applied 4 filters · 14 results</span></div>
+        <div class="ai-banner">
+          <span>✦ Filtered by your travel policy: economy, ≤ 2 stops, Star Alliance carriers</span>
+          <span class="links">undo · why?</span>
+        </div>
+        <div class="chips">
+          <span class="chip">SIN→NRT</span><span class="chip">Mon AM</span><span class="chip">Economy</span><span class="chip">Star Alliance</span>
+        </div>
+        <div class="fcard top">
+          <span class="pickbadge">AI top pick</span>
+          <div>
+            <div class="airline">SQ 638  ·  Singapore Airlines</div>
+            <div class="times">21:55  →  05:30<sup>+1</sup></div>
+            <div class="meta">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t  ·  12% under budget</div>
+          </div>
+          <div class="price">S$1,180</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">NH 802  ·  ANA</div>
+            <div class="times">09:00  →  17:15</div>
+            <div class="meta">Direct  ·  6h 45m  ·  5 seats  ·  CO₂ 1.3t</div>
+          </div>
+          <div class="price">S$1,420</div>
+        </div>
+        <div class="fcard">
+          <div>
+            <div class="airline">TR 802  ·  Scoot</div>
+            <div class="times">06:00  →  14:30</div>
+            <div class="meta warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+          </div>
+          <div class="price">S$680</div>
+        </div>
+        <div class="ui text-muted" style="font-size:11px;">+ 11 more options</div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================================
+     Comparison
+==================================================================== -->
+<section class="compare">
+  <h3>Trade-offs across the 6 variants</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:16%">Variant</th>
+        <th style="width:18%">AI bottom approach</th>
+        <th style="width:33%">Strengths</th>
+        <th style="width:33%">Weaknesses</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>1. Minimal</b></td>
+        <td>1-line status + input only</td>
+        <td class="pro">Most main-canvas real estate. Hero trip card makes the trip feel like a "thing". Power-user friendly.</td>
+        <td class="con">AI feels less present — invisible unless invoked. Low information about what AI's doing.</td>
+      </tr>
+      <tr>
+        <td><b>2. Status-rich</b></td>
+        <td>Quick refine buttons + input</td>
+        <td class="pro">Sidebar tells the whole-trip story. Budget meter & previews are reassuring. Best "feel of the agent working".</td>
+        <td class="con">Densest sidebar — can feel busy. Per-section preview needs to be designed to age well as the trip fills.</td>
+      </tr>
+      <tr>
+        <td><b>3. Conversation</b></td>
+        <td>40% sidebar, scrollable chat</td>
+        <td class="pro">AI becomes a true partner — natural for complex/nuanced requests. Feels more "agentic".</td>
+        <td class="con">Falls back into Brian's anti-chatbot trap if not careful. Eats space the outline could use.</td>
+      </tr>
+      <tr>
+        <td><b>4. Action log</b></td>
+        <td>Transparent activity timeline</td>
+        <td class="pro">Most trust-building — you see exactly what AI did. Auditable, undo-able. Differentiator vs. OTAs.</td>
+        <td class="con">Activity rows can feel verbose. Risk of noise when AI does many small things.</td>
+      </tr>
+      <tr>
+        <td><b>5. Contextual</b></td>
+        <td>Panel swaps content per section</td>
+        <td class="pro">Lowest cognitive load — AI suggestions are always relevant. Reinforces section-as-focus mental model.</td>
+        <td class="con">Subtle context switch can confuse — users may not notice the panel changed. Needs strong visual cue.</td>
+      </tr>
+      <tr style="background:rgba(139,92,246,0.05);">
+        <td><b>6. Combined ★</b></td>
+        <td>Hero canvas + status-rich items + 40% chat thread</td>
+        <td class="pro">Trip feels like a "thing" (hero). Whole-trip state visible at a glance (items). AI gets room to be a real partner (convo). Closest to a true agentic feel.</td>
+        <td class="con">Densest layout — sidebar carries a lot. Convo + items both need careful scroll/collapse design as trip fills. Risk of feeling busy.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="margin-top:16px;font-size:12px;color:var(--muted);">Note: <b>Alt 6</b> is the combined option pulling pieces from #1, #2, and #3. Other compositions worth exploring: <b>2 + 5</b> (status-rich items + contextual AI panel) or <b>4 + 5</b> (action log scoped per section).</p>
+</section>
+
+</body>
+</html>

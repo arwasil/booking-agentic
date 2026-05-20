@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pro AI — Agentic Trip Booking Wireframe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --text: #1e1e1e;
+    --muted: #757575;
+    --border: #cccccc;
+    --bg-page: #fafafa;
+    --bg-chrome: #ececec;
+    --bg-nav: #f8f8f8;
+    --bg-placeholder: #ececec;
+    --hl-yellow: #fff3bf;
+    --hl-yellow-stroke: #f59e0b;
+    --suc-green: #b2f2bb;
+    --suc-stroke: #15803d;
+    --ai-blue: #dbe4ff;
+    --ai-stroke: #2563eb;
+    --warn-orange: #ffd8a8;
+    --warn-stroke: #d97706;
+    --accent: #8b5cf6;
+    --font-hand: 'Kalam', 'Comic Sans MS', cursive;
+    --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg-page); color: var(--text); font-family: var(--font-hand); }
+
+  header.page {
+    text-align: center; padding: 32px 16px 8px;
+  }
+  header.page h1 { font-size: 30px; margin: 0; font-weight: 700; letter-spacing: -0.5px; }
+  header.page p { color: var(--muted); margin: 6px 0 0; font-size: 14px; font-family: var(--font-ui); }
+
+  .legend {
+    display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;
+    margin: 14px auto 28px; padding: 10px 16px; max-width: 1100px;
+    font-family: var(--font-ui); font-size: 12px; color: var(--muted);
+    border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border);
+  }
+  .legend .swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .swatch i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; }
+  .legend .swatch.yellow i { background: var(--hl-yellow); border-color: var(--hl-yellow-stroke); }
+  .legend .swatch.green i { background: var(--suc-green); border-color: var(--suc-stroke); }
+  .legend .swatch.orange i { background: var(--warn-orange); border-color: var(--warn-stroke); }
+  .legend .swatch.blue i { background: var(--ai-blue); border-color: var(--ai-stroke); }
+
+  .row {
+    max-width: 1620px; margin: 0 auto 48px; padding: 0 16px;
+  }
+  .row h2 {
+    font-family: var(--font-hand); font-size: 22px; margin: 32px 0 4px; font-weight: 700;
+  }
+  .row .row-sub {
+    font-family: var(--font-ui); font-size: 12px; color: var(--muted); margin-bottom: 14px;
+  }
+  .variants {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  }
+  @media (max-width: 1280px) {
+    .variants { grid-template-columns: 1fr; }
+  }
+  .variant-wrap {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .variant-label {
+    font-family: var(--font-hand); font-size: 17px;
+  }
+  .variant-label.a { color: var(--ai-stroke); }
+  .variant-label.b { color: var(--accent); }
+
+  /* ===== Frame (window-style wireframe) ===== */
+  .frame {
+    width: 100%; max-width: 760px;
+    background: #ffffff;
+    border: 2px solid var(--text);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 2px 3px 0 rgba(0,0,0,0.06);
+  }
+  .chrome {
+    display: flex; align-items: center; gap: 8px;
+    height: 28px; padding: 0 12px;
+    background: var(--bg-chrome); border-bottom: 2px solid var(--text);
+    font-family: var(--font-ui); font-size: 12px; color: var(--muted);
+  }
+  .chrome .dots { display: flex; gap: 5px; }
+  .chrome .dots i { width: 9px; height: 9px; border-radius: 50%; background: #bababa; border: 1px solid #757575; }
+  .chrome .file { flex: 1; text-align: center; }
+
+  .body {
+    display: grid; min-height: 520px;
+  }
+  .body.var-a { grid-template-columns: 75px 1fr 160px; }
+  .body.var-b { grid-template-columns: 75px 1fr; }
+
+  .nav {
+    background: var(--bg-nav); border-right: 1px solid var(--border);
+    padding: 10px 8px; display: flex; flex-direction: column; gap: 6px;
+    font-family: var(--font-hand); font-size: 13px;
+  }
+  .nav .nav-title { font-weight: 700; margin-bottom: 4px; }
+  .nav .nav-item { height: 20px; border-radius: 5px; background: var(--bg-placeholder); border: 1px solid var(--border); display: flex; align-items: center; padding: 0 6px; font-size: 11px; color: var(--muted); }
+  .nav .nav-item.active { background: var(--hl-yellow); border-color: var(--hl-yellow-stroke); color: var(--text); }
+  .nav .nav-new { margin-top: auto; padding: 6px 8px; border: 1.5px solid var(--text); border-radius: 6px; text-align: center; font-size: 13px; background: white; }
+
+  /* ===== Main canvas ===== */
+  .canvas {
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    position: relative;
+    font-family: var(--font-hand);
+  }
+  /* For variant B we leave room for the floating dock */
+  .body.var-b .canvas { padding-bottom: 56px; }
+
+  /* Trip header */
+  .trip-header {
+    background: var(--hl-yellow); border: 2px solid var(--hl-yellow-stroke); border-radius: 8px;
+    padding: 10px 12px; position: relative;
+  }
+  .trip-header.booked { background: var(--suc-green); border-color: var(--suc-stroke); }
+  .trip-header .th-line1 { font-size: 16px; font-weight: 700; }
+  .trip-header .th-line2 { font-size: 12px; color: var(--muted); font-family: var(--font-ui); margin-top: 3px; }
+  .policy-badge {
+    position: absolute; right: 10px; top: 10px;
+    background: var(--suc-green); border: 1px solid var(--suc-stroke);
+    border-radius: 12px; padding: 2px 10px;
+    font-family: var(--font-ui); font-size: 11px; color: var(--suc-stroke); font-weight: 600;
+  }
+
+  /* Stepper */
+  .stepper { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .step {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: white; font-size: 14px; text-align: center;
+  }
+  .step.active { background: var(--hl-yellow); border: 2px solid var(--hl-yellow-stroke); font-weight: 700; }
+  .step.done { background: var(--suc-green); border-color: var(--suc-stroke); font-weight: 700; }
+
+  /* Section header */
+  .sec-h {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; margin-top: 4px;
+  }
+  .sec-h .sub { font-family: var(--font-ui); font-size: 11px; color: var(--muted); }
+  .sec-h .right { font-family: var(--font-ui); font-size: 11px; color: var(--muted); }
+
+  /* AI inline banner */
+  .ai-banner {
+    background: var(--ai-blue); border: 1px solid var(--ai-stroke); border-radius: 6px;
+    padding: 8px 10px;
+    font-family: var(--font-ui); font-size: 12px; color: var(--ai-stroke);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .ai-banner .actions { display: flex; gap: 6px; }
+  .ai-banner button {
+    border: 1px solid var(--text); border-radius: 12px; padding: 3px 10px;
+    background: white; cursor: pointer; font-size: 11px; font-family: var(--font-ui);
+  }
+  .ai-banner button.primary { background: var(--text); color: white; }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: var(--ai-blue); border: 1px solid var(--ai-stroke); color: var(--ai-stroke);
+    border-radius: 14px; padding: 3px 10px;
+    font-family: var(--font-ui); font-size: 11px; font-weight: 500;
+  }
+
+  /* Flight card */
+  .fcard {
+    display: grid; grid-template-columns: 1fr auto; gap: 12px;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: white;
+    position: relative;
+  }
+  .fcard.top-pick { border: 2px solid var(--suc-stroke); }
+  .fcard .left .airline { font-size: 12px; color: var(--muted); font-family: var(--font-ui); }
+  .fcard .left .times { font-size: 16px; font-weight: 700; }
+  .fcard .left .detail { font-size: 11px; color: var(--muted); font-family: var(--font-ui); margin-top: 2px; }
+  .fcard .left .detail.warn { color: var(--warn-stroke); }
+  .fcard .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .fcard .right .price { font-size: 17px; font-weight: 700; color: var(--suc-stroke); }
+  .fcard .pick-badge {
+    position: absolute; right: 10px; top: -10px;
+    background: var(--suc-green); border: 1px solid var(--suc-stroke); border-radius: 12px;
+    padding: 1px 9px; font-family: var(--font-ui); font-size: 10px; color: var(--suc-stroke); font-weight: 600;
+  }
+
+  /* Comparison cards (3-up) */
+  .compare { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .cmp-tags { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .cmp-tag {
+    padding: 4px 8px; border-radius: 12px; text-align: center;
+    font-family: var(--font-ui); font-size: 11px; font-weight: 600;
+  }
+  .cmp-tag.green { background: var(--suc-green); border: 1px solid var(--suc-stroke); color: var(--suc-stroke); }
+  .cmp-tag.orange { background: var(--warn-orange); border: 1px solid var(--warn-stroke); color: var(--warn-stroke); }
+  .cmp-tag.blue { background: #a5d8ff; border: 1px solid var(--ai-stroke); color: var(--ai-stroke); }
+  .cmp-card {
+    border: 1px solid var(--border); border-radius: 8px; background: white; padding: 10px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cmp-card.best { border: 2px solid var(--suc-stroke); }
+  .cmp-card .airline { font-size: 13px; font-weight: 600; }
+  .cmp-card .sub { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+  .cmp-card .times { font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .cmp-card .arrow { font-size: 12px; color: var(--muted); font-family: var(--font-ui); }
+  .cmp-card .meta { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+  .cmp-card .meta.warn { color: var(--warn-stroke); }
+  .cmp-card .price { font-size: 16px; font-weight: 700; color: var(--suc-stroke); margin-top: 4px; }
+  .cmp-card .select {
+    margin-top: 6px; padding: 6px 10px; border-radius: 6px; border: 1.5px solid var(--text);
+    background: white; text-align: center; font-size: 12px; font-family: var(--font-ui); cursor: pointer;
+  }
+  .cmp-card .select.primary { background: var(--text); color: white; }
+
+  /* Booked flight summary */
+  .booked-card {
+    border: 1.5px solid var(--suc-stroke); border-radius: 8px; padding: 8px 12px; background: white;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .booked-card .check {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--suc-green); border: 1.5px solid var(--suc-stroke);
+    display: flex; align-items: center; justify-content: center; color: var(--suc-stroke); font-weight: 700; font-size: 13px;
+    flex-shrink: 0;
+  }
+  .booked-card .info { flex: 1; }
+  .booked-card .info .l1 { font-size: 13px; font-weight: 600; }
+  .booked-card .info .l2 { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+
+  /* Hotel cards */
+  .hcard {
+    display: grid; grid-template-columns: 50px 1fr auto; gap: 10px; align-items: center;
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: white;
+  }
+  .hcard .thumb { width: 50px; height: 42px; background: var(--bg-placeholder); border: 1px solid var(--border); border-radius: 4px; }
+  .hcard .info .name { font-size: 13px; font-weight: 600; }
+  .hcard .info .meta { font-size: 11px; color: var(--muted); font-family: var(--font-ui); }
+  .hcard .price { text-align: right; }
+  .hcard .price .nightly { font-size: 13px; font-weight: 700; color: var(--suc-stroke); font-family: var(--font-ui); }
+  .hcard .price .total { font-size: 10px; color: var(--muted); font-family: var(--font-ui); }
+
+  /* AI Panel (variant A right sidebar) */
+  .ai-panel {
+    background: rgba(219, 228, 255, 0.5);
+    border-left: 1px solid #a5d8ff;
+    padding: 12px 10px; display: flex; flex-direction: column; gap: 6px;
+    position: relative;
+  }
+  .ai-panel .ai-h { font-size: 15px; font-weight: 700; color: var(--ai-stroke); }
+  .ai-panel .ai-sub { font-size: 11px; color: var(--muted); font-family: var(--font-ui); margin-bottom: 4px; }
+  .ai-bubble {
+    background: white; border: 1px solid #a5d8ff; border-radius: 8px;
+    padding: 7px 9px; font-size: 12px; font-family: var(--font-ui);
+  }
+  .ai-bubble .label { color: var(--muted); font-size: 10px; }
+  .ai-btn {
+    border: 1px solid var(--ai-stroke); background: white; border-radius: 6px;
+    padding: 5px 8px; font-size: 12px; font-family: var(--font-ui); color: var(--ai-stroke);
+    text-align: left; cursor: pointer;
+  }
+  .ai-panel .label-mini { font-size: 10px; color: var(--muted); font-family: var(--font-ui); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .ai-input {
+    margin-top: auto; border: 1.5px solid var(--text); border-radius: 18px;
+    padding: 7px 10px; font-size: 11px; color: var(--muted); font-family: var(--font-ui);
+    background: white;
+  }
+
+  /* Bottom dock (variant B) */
+  .dock-wrap {
+    position: absolute; left: 12px; right: 12px; bottom: 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .dock-suggestions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .dock-suggestions .sg {
+    background: var(--ai-blue); border: 1px solid var(--ai-stroke); border-radius: 14px;
+    padding: 3px 10px; font-size: 11px; color: var(--ai-stroke); font-family: var(--font-ui);
+  }
+  .dock {
+    display: flex; align-items: center; gap: 8px;
+    background: white; border: 2px solid var(--text); border-radius: 20px;
+    padding: 6px 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .dock .star { color: var(--ai-stroke); font-size: 14px; }
+  .dock .input { flex: 1; font-size: 13px; color: var(--muted); font-family: var(--font-ui); }
+  .dock .send { background: var(--text); color: white; border-radius: 14px; padding: 4px 10px; font-size: 12px; }
+
+  /* Footer notes */
+  .footer-notes {
+    max-width: 1100px; margin: 32px auto 60px; padding: 0 16px;
+    font-family: var(--font-ui); font-size: 13px; color: var(--muted);
+  }
+  .footer-notes h3 { font-family: var(--font-hand); font-size: 20px; color: var(--text); margin: 0 0 8px; }
+  .footer-notes table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .footer-notes th, .footer-notes td { padding: 8px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .footer-notes th { background: var(--bg-nav); font-weight: 600; }
+
+  .small-row { display: flex; gap: 6px; align-items: center; }
+  .text-muted { color: var(--muted); }
+  .text-accent { color: var(--accent); }
+  .text-ai { color: var(--ai-stroke); }
+  .text-warn { color: var(--warn-stroke); }
+  .text-success { color: var(--suc-stroke); }
+  .ui { font-family: var(--font-ui); }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>Pro AI — Agentic Trip Booking</h1>
+  <p>B2B Corporate, flight-first  ·  3 frames × 2 placements of Pro AI</p>
+</header>
+
+<div class="legend">
+  <span class="swatch yellow"><i></i>active / AI suggested</span>
+  <span class="swatch green"><i></i>booked / policy ok / AI top pick</span>
+  <span class="swatch orange"><i></i>needs approval / review</span>
+  <span class="swatch blue"><i></i>Pro AI presence</span>
+</div>
+
+<!-- ============================================================
+     FRAME 1 — AI scaffolds the trip
+============================================================ -->
+<section class="row">
+  <h2>1.  AI scaffolds the trip</h2>
+  <div class="row-sub">User typed a one-line brief. Pro AI parsed it, scaffolded the trip, and pre-applied policy-aligned filters. Main canvas does the work — no chat-wall.</div>
+
+  <div class="variants">
+    <!-- Variant A — right sidebar -->
+    <div class="variant-wrap">
+      <div class="variant-label a">A.  Pro AI as right sidebar</div>
+      <div class="frame">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="file">travelstop / new trip</div>
+        </div>
+        <div class="body var-a">
+          <aside class="nav">
+            <div class="nav-title">Trips</div>
+            <div class="nav-item active">Tokyo ★</div>
+            <div class="nav-item">SF Q1 review</div>
+            <div class="nav-item">London visit</div>
+            <div class="nav-item">Bali offsite</div>
+            <div class="nav-new">+ New</div>
+          </aside>
+          <main class="canvas">
+            <div class="trip-header">
+              <div class="th-line1">Tokyo  ·  20–24 May  ·  5 travelers</div>
+              <div class="th-line2">Eng. offsite  ·  ENG-OFF-26  ·  Approver: M. Lin</div>
+              <span class="policy-badge">Policy ✓</span>
+            </div>
+            <div class="stepper">
+              <div class="step active">1. Flight</div>
+              <div class="step">2. Hotel</div>
+              <div class="step">3. Add-ons</div>
+            </div>
+            <div class="sec-h">
+              <span>Flights</span>
+              <span class="sub">Pro AI auto-applied 4 filters</span>
+            </div>
+            <div class="chips">
+              <span class="chip">SIN→NRT</span>
+              <span class="chip">Mon AM</span>
+              <span class="chip">Economy</span>
+              <span class="chip">Star Alliance</span>
+            </div>
+            <div class="fcard top-pick">
+              <span class="pick-badge">AI top pick</span>
+              <div class="left">
+                <div class="airline">SQ 638  ·  Singapore Airlines</div>
+                <div class="times">21:55  →  05:30<sup>+1</sup></div>
+                <div class="detail">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t</div>
+              </div>
+              <div class="right">
+                <div class="price">S$1,180</div>
+              </div>
+            </div>
+            <div class="fcard">
+              <div class="left">
+                <div class="airline">NH 802  ·  All Nippon</div>
+                <div class="times">09:00  →  17:15</div>
+                <div class="detail">Direct  ·  6h 45m  ·  5 seats  ·  CO₂ 1.3t</div>
+              </div>
+              <div class="right">
+                <div class="price">S$1,420</div>
+              </div>
+            </div>
+            <div class="ui text-muted" style="font-size: 11px;">+ 12 more options below  ·  click any chip / card to refine</div>
+          </main>
+          <aside class="ai-panel">
+            <div class="ai-h">✦ Pro AI</div>
+            <div class="ai-sub">thinking…</div>
+            <div class="ai-bubble"><div class="label">step 1/3</div>Reading travel policy</div>
+            <div class="ai-bubble"><div class="label">step 2/3</div>Filtering SQ, ANA, JAL</div>
+            <div class="ai-bubble"><div class="label">step 3/3</div>Checking 5 seats avail</div>
+            <div class="label-mini">Quick refine</div>
+            <button class="ai-btn">+ Morning only</button>
+            <button class="ai-btn">+ Direct only</button>
+            <button class="ai-btn">+ Swap dates</button>
+            <div class="ai-input">Ask Pro AI…</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- Variant B — bottom dock -->
+    <div class="variant-wrap">
+      <div class="variant-label b">B.  Pro AI as bottom dock (Command-K style)</div>
+      <div class="frame">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="file">travelstop / new trip</div>
+        </div>
+        <div class="body var-b">
+          <aside class="nav">
+            <div class="nav-title">Trips</div>
+            <div class="nav-item active">Tokyo ★</div>
+            <div class="nav-item">SF Q1 review</div>
+            <div class="nav-item">London visit</div>
+            <div class="nav-item">Bali offsite</div>
+            <div class="nav-new">+ New</div>
+          </aside>
+          <main class="canvas">
+            <div class="trip-header">
+              <div class="th-line1">Tokyo  ·  20–24 May  ·  5 travelers</div>
+              <div class="th-line2">Eng. offsite  ·  ENG-OFF-26  ·  Approver: M. Lin</div>
+              <span class="policy-badge">Policy ✓</span>
+            </div>
+            <div class="stepper">
+              <div class="step active">1. Flight</div>
+              <div class="step">2. Hotel</div>
+              <div class="step">3. Add-ons</div>
+            </div>
+            <div class="ai-banner">
+              <span>✦ Pro AI applied 4 filters  ·  <span class="text-muted">undo</span>  ·  <span class="text-muted">edit</span></span>
+              <span class="ui text-muted">sort: AI rank ▾</span>
+            </div>
+            <div class="chips">
+              <span class="chip">SIN→NRT</span>
+              <span class="chip">Mon AM</span>
+              <span class="chip">Economy</span>
+              <span class="chip">Star Alliance</span>
+            </div>
+            <div class="fcard top-pick">
+              <span class="pick-badge">AI top pick</span>
+              <div class="left">
+                <div class="airline">SQ 638  ·  Singapore Airlines</div>
+                <div class="times">21:55  →  05:30<sup>+1</sup></div>
+                <div class="detail">Direct  ·  7h 35m  ·  5 seats  ·  CO₂ 1.4t</div>
+              </div>
+              <div class="right"><div class="price">S$1,180</div></div>
+            </div>
+            <div class="fcard">
+              <div class="left">
+                <div class="airline">NH 802  ·  All Nippon</div>
+                <div class="times">09:00  →  17:15</div>
+                <div class="detail">Direct  ·  6h 45m  ·  5 seats</div>
+              </div>
+              <div class="right"><div class="price">S$1,420</div></div>
+            </div>
+            <div class="fcard">
+              <div class="left">
+                <div class="airline">TR 802  ·  Scoot</div>
+                <div class="times">06:00  →  14:30</div>
+                <div class="detail warn">1 stop  ·  11h  ·  needs approval ⚠︎</div>
+              </div>
+              <div class="right"><div class="price">S$680</div></div>
+            </div>
+            <div class="dock-wrap">
+              <div class="dock-suggestions">
+                <span class="sg">Morning only</span>
+                <span class="sg">Direct only</span>
+                <span class="sg">Swap dates</span>
+              </div>
+              <div class="dock">
+                <span class="star">✦</span>
+                <span class="input">Ask Pro AI to refine, swap dates, add traveler…</span>
+                <span class="send">→</span>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FRAME 2 — Compare top 3 options
+============================================================ -->
+<section class="row">
+  <h2>2.  Compare 3 options (rich UI)</h2>
+  <div class="row-sub">Side-by-side comparison — direct manipulation (sort, swap, refine). Pro AI annotates ranking inline rather than via chat.</div>
+
+  <div class="variants">
+    <!-- Variant A -->
+    <div class="variant-wrap">
+      <div class="variant-label a">A.  Pro AI as right sidebar</div>
+      <div class="frame">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="file">travelstop / Tokyo offsite</div>
+        </div>
+        <div class="body var-a">
+          <aside class="nav">
+            <div class="nav-title">Trips</div>
+            <div class="nav-item active">Tokyo ★</div>
+            <div class="nav-item">SF Q1 review</div>
+            <div class="nav-item">London visit</div>
+            <div class="nav-new">+ New</div>
+          </aside>
+          <main class="canvas">
+            <div class="trip-header" style="padding: 7px 12px;">
+              <div class="th-line1" style="font-size: 14px;">Tokyo  ·  20–24 May  ·  5 ppl</div>
+              <span class="policy-badge">Policy ✓</span>
+            </div>
+            <div class="stepper">
+              <div class="step active">1. Flight</div>
+              <div class="step">2. Hotel</div>
+              <div class="step">3. Add-ons</div>
+            </div>
+            <div class="sec-h">
+              <span>Compare top 3  <span class="sub">(sorted by Pro AI)</span></span>
+              <span class="right">view: cards / table</span>
+            </div>
+            <div class="cmp-tags">
+              <div class="cmp-tag green">★ Best for policy</div>
+              <div class="cmp-tag orange">$ Cheapest</div>
+              <div class="cmp-tag blue">⏱ Shortest</div>
+            </div>
+            <div class="compare">
+              <div class="cmp-card best">
+                <div class="airline">SQ 638</div>
+                <div class="sub">Singapore</div>
+                <div class="times">21:55</div>
+                <div class="arrow">→ 05:30<sup>+1</sup></div>
+                <div class="meta">Direct  ·  7h 35m</div>
+                <div class="meta">CO₂ 1.4t</div>
+                <div class="price">S$1,180</div>
+                <div class="select primary">Select for trip</div>
+              </div>
+              <div class="cmp-card">
+                <div class="airline">TR 802</div>
+                <div class="sub">Scoot</div>
+                <div class="times">06:00</div>
+                <div class="arrow">→ 14:30</div>
+                <div class="meta">1 stop  ·  11h</div>
+                <div class="meta warn">needs approval ⚠︎</div>
+                <div class="price">S$680</div>
+                <div class="select">Select</div>
+              </div>
+              <div class="cmp-card">
+                <div class="airline">NH 802</div>
+                <div class="sub">ANA</div>
+                <div class="times">09:00</div>
+                <div class="arrow">→ 17:15</div>
+                <div class="meta">Direct  ·  6h 45m</div>
+                <div class="meta">CO₂ 1.3t</div>
+                <div class="price">S$1,420</div>
+                <div class="select">Select</div>
+              </div>
+            </div>
+            <div class="ui text-ai" style="font-size: 11px;">✦ Pro AI: SQ 638 fits policy & is 12% under budget</div>
+          </main>
+          <aside class="ai-panel">
+            <div class="ai-h">✦ Pro AI</div>
+            <div class="ai-sub">refine results</div>
+            <button class="ai-btn">Hide 1-stops</button>
+            <button class="ai-btn">Premium economy</button>
+            <button class="ai-btn">Other dates ±2d</button>
+            <div class="label-mini">Why ranked?</div>
+            <div class="ai-bubble">Sorted by policy fit, cost, then duration. Click any column to override.</div>
+            <div class="ai-input">Ask Pro AI…</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- Variant B -->
+    <div class="variant-wrap">
+      <div class="variant-label b">B.  Pro AI as bottom dock</div>
+      <div class="frame">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="file">travelstop / Tokyo offsite</div>
+        </div>
+        <div class="body var-b">
+          <aside class="nav">
+            <div class="nav-title">Trips</div>
+            <div class="nav-item active">Tokyo ★</div>
+            <div class="nav-item">SF Q1 review</div>
+            <div class="nav-item">London visit</div>
+            <div class="nav-new">+ New</div>
+          </aside>
+          <main class="canvas">
+            <div class="trip-header" style="padding: 7px 12px;">
+              <div class="th-line1" style="font-size: 14px;">Tokyo  ·  20–24 May  ·  5 ppl</div>
+              <span class="policy-badge">Policy ✓</span>
+            </div>
+            <div class="stepper">
+              <div class="step active">1. Flight</div>
+              <div class="step">2. Hotel</div>
+              <div class="step">3. Add-ons</div>
+            </div>
+            <div class="sec-h">
+              <span>Compare top 3 <span class="sub">(Pro AI ranked by policy / cost / time)</span></span>
+              <span class="right">cards / table</span>
+            </div>
+            <div class="cmp-tags">
+              <div class="cmp-tag green">★ Best for policy</div>
+              <div class="cmp-tag orange">$ Cheapest</div>
+              <div class="cmp-tag blue">⏱ Shortest</div>
+            </div>
+            <div class="compare">
+              <div class="cmp-card best">
+                <div class="airline">SQ 638</div>
+                <div class="sub">Singapore</div>
+                <div class="times">21:55</div>
+                <div class="arrow">→ 05:30<sup>+1</sup></div>
+                <div class="meta">Direct  ·  7h 35m</div>
+                <div class="meta">5 seats  ·  CO₂ 1.4t</div>
+                <div class="price">S$1,180</div>
+                <div class="select primary">Select for trip</div>
+              </div>
+              <div class="cmp-card">
+                <div class="airline">TR 802</div>
+                <div class="sub">Scoot</div>
+                <div class="times">06:00</div>
+                <div class="arrow">→ 14:30</div>
+                <div class="meta">1 stop  ·  11h</div>
+                <div class="meta warn">needs approval ⚠︎</div>
+                <div class="price">S$680</div>
+                <div class="select">Select</div>
+              </div>
+              <div class="cmp-card">
+                <div class="airline">NH 802</div>
+                <div class="sub">ANA</div>
+                <div class="times">09:00</div>
+                <div class="arrow">→ 17:15</div>
+                <div class="meta">Direct  ·  6h 45m</div>
+                <div class="meta">5 seats  ·  CO₂ 1.3t</div>
+                <div class="price">S$1,420</div>
+                <div class="select">Select</div>
+              </div>
+            </div>
+            <div class="ui text-ai" style="font-size: 11px;">✦ Pro AI: SQ 638 is 12% under your budget and direct.  Why ranked?</div>
+            <div class="dock-wrap">
+              <div class="dock-suggestions">
+                <span class="sg">Hide 1-stops</span>
+                <span class="sg">Premium economy</span>
+                <span class="sg">Try other dates</span>
+              </div>
+              <div class="dock">
+                <span class="star">✦</span>
+                <span class="input">Ask Pro AI…</span>
+                <span class="send">→</span>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FRAME 3 — Flight booked → cascade to hotel
+============================================================ -->
+<section class="row">
+  <h2>3.  Flight booked → cascade to hotel</h2>
+  <div class="row-sub">Stepper updates (Flight ✓ → Hotel active). Pro AI proactively suggests next step with trip context (meeting venue address).</div>
+
+  <div class="variants">
+    <!-- Variant A -->
+    <div class="variant-wrap">
+      <div class="variant-label a">A.  Pro AI as right sidebar</div>
+      <div class="frame">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="file">travelstop / Tokyo offsite</div>
+        </div>
+        <div class="body var-a">
+          <aside class="nav">
+            <div class="nav-title">Trips</div>
+            <div class="nav-item active">Tokyo ★</div>
+            <div class="nav-item">SF Q1 review</div>
+            <div class="nav-item">London visit</div>
+            <div class="nav-new">+ New</div>
+          </aside>
+          <main class="canvas">
+            <div class="trip-header booked" style="padding: 7px 12px;">
+              <div class="th-line1" style="font-size: 14px;">Tokyo  ·  20–24 May  ·  5 ppl</div>
+              <span class="policy-badge">Policy ✓</span>
+            </div>
+            <div class="stepper">
+              <div class="step done">1. Flight ✓</div>
+              <div class="step active">2. Hotel</div>
+              <div class="step">3. Add-ons</div>
+            </div>
+            <div class="sec-h"><span>Booked flight</span></div>
+            <div class="booked-card">
+              <div class="check">✓</div>
+              <div class="info">
+                <div class="l1">SQ 638  ·  21:55 → 05:30<sup>+1</sup>  ·  S$1,180</div>
+                <div class="l2">Direct  ·  5 travelers  ·  click to edit</div>
+              </div>
+            </div>
+            <div class="ai-banner">
+              <span>✦ Pro AI: hotels near Shibuya (meeting venue)?</span>
+              <span class="actions">
+                <button class="primary">Yes, go</button>
+                <button>Other area</button>
+              </span>
+            </div>
+            <div class="chips">
+              <span class="chip">Shibuya</span>
+              <span class="chip">4★ and up</span>
+              <span class="chip">Corp. rate</span>
+            </div>
+            <div class="hcard">
+              <div class="thumb"></div>
+              <div class="info">
+                <div class="name">Cerulean Tower Tokyu</div>
+                <div class="meta">Shibuya  ·  4★  ·  0.4km to venue</div>
+              </div>
+              <div class="price">
+                <div class="nightly">S$320 /nt</div>
+                <div class="total">S$1,280 total</div>
+              </div>
+            </div>
+            <div class="hcard">
+              <div class="thumb"></div>
+              <div class="info">
+                <div class="name">Sakura Stay Shibuya</div>
+                <div class="meta">Shibuya  ·  4★  ·  0.7km to venue</div>
+              </div>
+              <div class="price">
+                <div class="nightly">S$245 /nt</div>
+                <div class="total">S$980 total</div>
+              </div>
+            </div>
+            <div class="small-row ui" style="font-size: 11px;">
+              <span class="text-muted">+ 9 more</span>
+              <span class="text-accent" style="margin-left: auto;">⤴ share thread w/ travelers</span>
+            </div>
+          </main>
+          <aside class="ai-panel">
+            <div class="ai-h">✦ Pro AI</div>
+            <div class="ai-sub">trip context</div>
+            <div class="ai-bubble">
+              <div class="label">BOOKED</div>
+              <span class="text-success">✓ Flight SQ638</span>
+              <div class="label" style="margin-top: 6px;">UP NEXT</div>
+              <span>~ Hotel × 4 nights</span><br/>
+              <span>~ Add-ons (4)</span>
+            </div>
+            <div class="label-mini">Suggestions</div>
+            <button class="ai-btn">Near venue (Shibuya)</button>
+            <button class="ai-btn">Corporate rates only</button>
+            <button class="ai-btn">+ eSIM, transfer</button>
+            <div class="ai-input">Ask Pro AI…</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- Variant B -->
+    <div class="variant-wrap">
+      <div class="variant-label b">B.  Pro AI as bottom dock</div>
+      <div class="frame">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="file">travelstop / Tokyo offsite</div>
+        </div>
+        <div class="body var-b">
+          <aside class="nav">
+            <div class="nav-title">Trips</div>
+            <div class="nav-item active">Tokyo ★</div>
+            <div class="nav-item">SF Q1 review</div>
+            <div class="nav-item">London visit</div>
+            <div class="nav-new">+ New</div>
+          </aside>
+          <main class="canvas">
+            <div class="trip-header booked" style="padding: 7px 12px;">
+              <div class="th-line1" style="font-size: 14px;">Tokyo  ·  20–24 May  ·  5 ppl</div>
+              <span class="policy-badge">Policy ✓</span>
+            </div>
+            <div class="stepper">
+              <div class="step done">1. Flight ✓</div>
+              <div class="step active">2. Hotel</div>
+              <div class="step">3. Add-ons</div>
+            </div>
+            <div class="booked-card">
+              <div class="check">✓</div>
+              <div class="info">
+                <div class="l1">SQ 638  ·  21:55 → 05:30<sup>+1</sup>  ·  5 seats  ·  S$1,180</div>
+                <div class="l2">Direct  ·  click to edit / replace</div>
+              </div>
+            </div>
+            <div class="ai-banner">
+              <span>✦ Pro AI: Found 11 hotels near Shibuya (meeting venue), 7 within corporate rate</span>
+              <span class="actions">
+                <button class="primary">Show them</button>
+                <button>Different area</button>
+              </span>
+            </div>
+            <div class="chips">
+              <span class="chip">Shibuya</span>
+              <span class="chip">4★ and up</span>
+              <span class="chip">Corp. rate</span>
+              <span class="chip">&lt; S$300/nt</span>
+            </div>
+            <div class="hcard">
+              <div class="thumb"></div>
+              <div class="info">
+                <div class="name">Cerulean Tower Tokyu</div>
+                <div class="meta">Shibuya  ·  4★  ·  0.4km to venue  ·  free wifi</div>
+              </div>
+              <div class="price">
+                <div class="nightly">S$320 /nt</div>
+                <div class="total">S$1,280 total</div>
+              </div>
+            </div>
+            <div class="hcard">
+              <div class="thumb"></div>
+              <div class="info">
+                <div class="name">Sakura Stay Shibuya</div>
+                <div class="meta">Shibuya  ·  4★  ·  0.7km to venue  ·  breakfast</div>
+              </div>
+              <div class="price">
+                <div class="nightly">S$245 /nt</div>
+                <div class="total">S$980 total</div>
+              </div>
+            </div>
+            <div class="small-row ui" style="font-size: 11px;">
+              <span class="text-muted">+ 9 more</span>
+              <span class="text-accent" style="margin-left: auto;">⤴ share thread with M. Lin (approver)</span>
+            </div>
+            <div class="dock-wrap">
+              <div class="dock-suggestions">
+                <span class="sg">Add eSIM for 5</span>
+                <span class="sg">Airport transfer</span>
+                <span class="sg">Insurance</span>
+              </div>
+              <div class="dock">
+                <span class="star">✦</span>
+                <span class="input">Ask Pro AI…</span>
+                <span class="send">→</span>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER NOTES
+============================================================ -->
+<section class="footer-notes">
+  <h3>What this wireframe is exploring</h3>
+  <p>Brian Chesky's argument: chatbots aren't the right interface for travel — they're text-only, non-comparative, single-player, no direct manipulation. The future is <em>agentic</em>, but with rich visual UI. This wireframe tries to be that.</p>
+
+  <h3>Trade-off  ·  A. Right sidebar  vs  B. Bottom dock</h3>
+  <table>
+    <thead>
+      <tr><th></th><th>A. Right sidebar AI panel</th><th>B. Bottom dock (Command-K style)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>AI presence</td><td>Persistent — reasoning steps always visible</td><td>Ephemeral — only when relevant</td></tr>
+      <tr><td>Canvas room</td><td>~475px (narrower)</td><td>~625px (more room for comparison)</td></tr>
+      <tr><td>Best for</td><td>Users who want to see "AI thinking"</td><td>Users who trust AI, focus on visual</td></tr>
+      <tr><td>Reference</td><td>Linear / Notion AI panel</td><td>Cursor / Raycast / Arc command-K</td></tr>
+      <tr><td>Discoverability</td><td>High — panel is always visible</td><td>Lower — needs subtle "ask anything" affordance</td></tr>
+      <tr><td>Mobile feasibility</td><td>Harder — sidebar doesn't fit</td><td>Easier — dock translates to mobile sticky bar</td></tr>
+    </tbody>
+  </table>
+
+  <h3>What's different vs. traditional OTA</h3>
+  <ul>
+    <li><strong>Trip wrapper always visible</strong> — stepper (Flight → Hotel → Add-ons) means booking isn't fragmented across screens</li>
+    <li><strong>AI changes filter chips directly</strong> — not text replies; chips are still manipulable by the user (direct manipulation preserved)</li>
+    <li><strong>AI annotations on results</strong> — "AI top pick", "Best for policy" tags, ranking explainer; not a separate chat bubble</li>
+    <li><strong>Cascade behavior</strong> — flight booked → AI proactively suggests hotels near meeting venue (uses trip context)</li>
+    <li><strong>Corporate context</strong> — project code, approver, policy badge, share-thread always present (B2B requirement)</li>
+  </ul>
+</section>
+
+</body>
+</html>

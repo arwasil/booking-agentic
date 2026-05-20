@@ -1,0 +1,2809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WegoPro — Flight Booking Flow (Hi-Fi)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* ===== Light theme defaults — tokens from Figma frame 22:57252 ===== */
+    --text-primary: #1d1d1d;
+    --text-secondary-w: #767676;
+    --text-secondary-g: #7f8fa4;
+    --text-input-ph: #767676;
+    --text-white: #ffffff;
+    --ui-black: #354052;
+    --icon-primary: #b0b0b0;
+    --icon-secondary: #c5d0de;
+    --icon-black: #354052;
+    --brand-blue: #1686f7;
+    --brand-aqua: #10c8ed;
+    --ui-blue: #2ea2f8;
+    --filter-active: #2ea2f8;
+    --filter-default-bg: rgba(46, 162, 248, 0.08);
+    --bg-surface: #ffffff;
+    --bg-warm: #f5f3f0;
+    --bg-warm-card: #fcfbfa;
+    --bg-subtag: #ede9fe;
+    --bg-user-msg: #edebe8;
+    --stepper-bg: #e9f4ff;
+    --border-weak: #e9edf1;
+    --border-strong: #e0e0e0;
+    --border-rgba: rgba(0, 0, 0, 0.12);
+    --border-button: rgba(0, 0, 0, 0.1);
+    --shadow-l: 0 2px 4px rgba(53, 64, 82, 0.08);
+    --shadow-m: 0 1px 4px rgba(53, 64, 82, 0.08);
+    --canvas-shadow: 0 1px 4px rgba(53, 64, 82, 0.08);
+    --row-hover: #fafafa;
+    --text-danger: #ed5f10;
+    --topbar-bg: var(--brand-blue);
+    --font: 'Source Sans 3', 'Source Sans Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  /* ===== Dark theme — overrides only ===== */
+  [data-theme="dark"] {
+    --text-primary: #f1f3f6;
+    --text-secondary-w: #9aa3ad;
+    --text-secondary-g: #9aa3ad;
+    --text-input-ph: #7a818a;
+    --ui-black: #d6dde6;
+    --icon-primary: #8a8f95;
+    --icon-secondary: #555a62;
+    --icon-black: #d6dde6;
+    --brand-blue: #3b9eff;
+    --brand-aqua: #22d3ee;
+    --ui-blue: #3b9eff;
+    --filter-active: #3b9eff;
+    --filter-default-bg: rgba(59, 158, 255, 0.18);
+    --bg-surface: #1c1c1f;
+    --bg-warm: #0e0e10;
+    --bg-warm-card: #25252a;
+    --bg-subtag: #3a2d57;
+    --bg-user-msg: #2a2926;
+    --stepper-bg: #18243a;
+    --border-weak: #2a2a2d;
+    --border-strong: #3a3a3d;
+    --border-rgba: rgba(255, 255, 255, 0.12);
+    --border-button: rgba(255, 255, 255, 0.14);
+    --shadow-l: 0 2px 6px rgba(0, 0, 0, 0.5);
+    --shadow-m: 0 1px 4px rgba(0, 0, 0, 0.4);
+    --canvas-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    --row-hover: #25252a;
+    --text-danger: #ff7a3a;
+    --topbar-bg: #14171c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;            /* shell never scrolls */
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2 { margin: 0; font-weight: 400; }
+  sup { font-size: 10px; vertical-align: super; line-height: 0; }
+  svg { display: inline-block; flex-shrink: 0; }
+
+  /* ====================================================
+     APP SHELL — viewport-locked, no vertical scroll
+  ==================================================== */
+  .app {
+    width: 100%;
+    height: 100vh;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-surface);
+  }
+
+  /* ====================================================
+     TOP NAV (74px brand blue)
+  ==================================================== */
+  .wgp-nav {
+    flex-shrink: 0;
+    background: var(--topbar-bg);
+    height: 74px;
+    display: flex; align-items: center;
+    padding: 0 16px;
+    box-shadow: var(--shadow-l);
+  }
+  .wgp-nav-content {
+    flex: 1;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .wgp-logo {
+    width: 153px;
+    height: 32px;
+    /* Logo placeholder — replace with Figma asset */
+  }
+  .wgp-menu { display: flex; align-items: center; height: 100%; }
+  .menu-tab {
+    height: 100%;
+    padding: 26px 16px;
+    color: white; font-size: 16px; line-height: 22px;
+    cursor: pointer;
+  }
+  .menu-tab.active { background: rgba(53, 64, 82, 0.05); font-weight: 600; }
+  .menu-right { display: flex; align-items: center; height: 100%; }
+  .menu-right .item {
+    height: 100%; padding: 0 12px;
+    display: flex; align-items: center; gap: 4px;
+    color: white; cursor: pointer;
+  }
+  .theme-toggle {
+    background: none; border: none;
+    font: inherit;
+  }
+  .theme-toggle .ic-sun { display: none; }
+  [data-theme="dark"] .theme-toggle .ic-sun { display: inline-block; }
+  [data-theme="dark"] .theme-toggle .ic-moon { display: none; }
+  .nav-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #a78bfa, #c084fc);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  /* ====================================================
+     BODY — sidebar fixed left, canvas scrolls
+  ==================================================== */
+  .body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    overflow: hidden;
+    background: var(--bg-warm);   /* main canvas bg = warm off-white */
+    min-height: 0;
+  }
+
+  /* ====================================================
+     SIDEBAR (340px, no shell scroll)
+  ==================================================== */
+  .sidebar {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-strong);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .side-header {
+    flex-shrink: 0;
+    background: var(--bg-warm);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 8px 16px;
+    display: flex; align-items: center;
+    gap: 12px;
+    min-height: 31px;
+  }
+  .side-header.tall { min-height: 36px; }
+  .side-header .label-uppercase {
+    flex: 1;
+    font-family: var(--font);
+    font-size: 12px; line-height: 15px;
+    font-weight: 600;
+    color: var(--text-secondary-g);
+    text-transform: uppercase;
+    letter-spacing: 0.24px;
+    white-space: nowrap;
+  }
+  .side-header .label-uppercase.right { flex: 0 0 auto; text-align: right; }
+
+  .proai-logo {
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--brand-blue);
+    background: var(--bg-surface);
+    border: 1.5px solid var(--brand-blue);
+    border-radius: 50%;
+  }
+  .proai-logo svg { width: 12px; height: 12px; }
+  .proai-label {
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+  }
+
+  .trip-items-wrap {
+    flex-shrink: 0;
+    padding: 16px 16px 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto;
+  }
+  .trip-item {
+    background: var(--bg-warm-card);
+    border: 1px solid var(--border-rgba);
+    border-radius: 4px;
+    padding: 12px 14px;
+    display: flex; flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .trip-item.active { border: 1px solid var(--brand-blue); }
+  .trip-item .head {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%;
+  }
+  .trip-item .head-left { display: flex; align-items: center; gap: 8px; }
+  .trip-item .label {
+    font-family: var(--font);
+    font-weight: 600;
+    font-size: 14px; line-height: normal;
+    color: var(--ui-black);
+  }
+  .trip-item .right {
+    font-family: var(--font);
+    font-weight: 600;
+    font-size: 11px; line-height: normal;
+    color: var(--brand-blue);
+  }
+
+  .radio-checked {
+    width: 16px; height: 16px;
+    border: 2px solid var(--brand-blue);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    position: relative;
+    flex-shrink: 0;
+  }
+  .radio-checked::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: var(--brand-blue);
+    border-radius: 50%;
+  }
+  .checkbox-empty {
+    color: var(--text-secondary-g);
+    font-size: 14px;
+    line-height: 20px;
+    font-family: var(--font);
+    font-weight: 400;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  .trip-item .preview {
+    font-family: var(--font);
+    font-size: 13px; line-height: 18px;
+    color: var(--text-secondary-g);
+  }
+  .trip-item .subtags {
+    display: flex; flex-wrap: wrap;
+    gap: 4px;
+  }
+  .trip-item .subtag {
+    background: var(--bg-subtag);
+    border: 1px solid var(--border-rgba);
+    border-radius: 9px;
+    padding: 1px 7px;
+    font-family: var(--font);
+    font-size: 11px; line-height: normal;
+    font-weight: 400;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .side-spacer { flex: 1; min-height: 0; }
+
+  .pro-ai-search {
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-weak);
+    padding: 24px 16px;
+    display: flex; flex-direction: column;
+    gap: 24px;
+    justify-content: center;
+    min-height: 230px;
+  }
+  .user-message {
+    margin-left: 48px;
+    background: var(--bg-user-msg);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    color: var(--text-primary);
+    text-align: left;
+  }
+  .thinking-row {
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    color: var(--text-secondary-w);
+    display: inline-flex;
+    align-items: baseline;
+    min-height: 20px;
+  }
+  .thinking-word {
+    display: inline-block;
+    transition: opacity 220ms ease, transform 220ms ease;
+    will-change: opacity, transform;
+  }
+  .thinking-row.swap .thinking-word {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  .thinking-dots {
+    display: inline-flex;
+    margin-left: 1px;
+  }
+  .thinking-dots span {
+    animation: thinking-dot 1.4s ease-in-out infinite;
+    opacity: 0.35;
+  }
+  .thinking-dots span:nth-child(1) { animation-delay: 0s; }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.18s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes thinking-dot {
+    0%, 70%, 100% { opacity: 0.35; }
+    35%           { opacity: 1;   }
+  }
+  .input-bar {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-weak);
+    border-radius: 6px;
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .input-bar .placeholder {
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    color: var(--text-input-ph);
+  }
+  .input-bar .actions { display: flex; align-items: center; gap: 12px; }
+  .input-bar .mic {
+    width: 20px; height: 20px;
+    color: var(--icon-black);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .input-bar .send {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--brand-blue);
+    color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+
+  /* ====================================================
+     MAIN CANVAS — only vertical scroll area
+  ==================================================== */
+  .canvas {
+    background: var(--bg-warm);          /* warm off-white #f5f3f0 */
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    padding: 24px 0 60px;
+  }
+  .canvas-inner {
+    margin: 0;
+    padding: 0 24px;
+  }
+
+  /* Head SERP — heading + filter pills + Save & exit */
+  .head-serp {
+    position: relative;
+    padding-bottom: 24px;
+  }
+  .search-meta {
+    display: flex; flex-direction: column;
+    gap: 4px;
+    margin-right: 110px;
+  }
+  .search-meta h1 {
+    font-family: var(--font);
+    font-size: 24px; line-height: 29px;
+    font-weight: 400;
+    color: var(--text-primary);
+    display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .search-meta .swap {
+    width: 18px; height: 18px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-secondary-w);
+  }
+  .search-meta .swap svg { width: 18px; height: 18px; }
+  .search-meta .meta-line {
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    color: var(--text-secondary-g);
+  }
+  .btn-save-exit {
+    position: absolute;
+    top: 0; right: 0;
+    background: var(--bg-surface);
+    color: var(--ui-black);
+    border: 1px solid var(--border-button);
+    border-radius: 6px;
+    padding: 6px 16px;
+    height: 36px;
+    font-family: var(--font);
+    font-size: 16px; line-height: 22px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-save-exit:hover { border-color: var(--ui-black); }
+
+  /* Filter set — scrollable horizontally but scrollbar HIDDEN */
+  .filter-set {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    scrollbar-width: none;          /* Firefox */
+    -ms-overflow-style: none;       /* IE */
+  }
+  .filter-set::-webkit-scrollbar {  /* Chrome/Safari/Edge */
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .filter-pill {
+    flex-shrink: 0;
+    background: var(--filter-default-bg);
+    padding: 4px 6px 4px 10px;
+    border-radius: 100px;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--font);
+    font-size: 16px; line-height: 22px;
+    font-weight: 400;
+    color: var(--ui-black);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .filter-pill:hover { background: rgba(46, 162, 248, 0.14); }
+  .filter-pill .ic {
+    width: 14px; height: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--icon-black);
+    opacity: 0.6;
+  }
+  .filter-pill.active {
+    background: var(--filter-active);
+    color: white;
+  }
+  .filter-pill.active:hover { background: #2592e0; }
+  .filter-pill.active .ic { color: white; opacity: 1; }
+
+  /* ====================================================
+     SERP CONTAINER — single white card with padding,
+     wraps the stepper (bordered) + flight list with a
+     12px gap between them
+  ==================================================== */
+  .serp-container {
+    background: var(--bg-surface);
+    border-radius: 4px;
+    box-shadow: var(--shadow-m);
+    padding: 12px;
+  }
+
+  /* Stepper — standalone card per Figma 22:57259 */
+  .stepper {
+    background: var(--stepper-bg);                /* #e9f4ff */
+    border: 1px solid var(--border-strong);       /* border/neutral/strong #e0e0e0 */
+    border-radius: 4px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;                          /* gap before flight list */
+  }
+  .stepper .num {
+    width: 24px; height: 24px;
+    background: var(--brand-blue);
+    color: white;
+    border-radius: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font);
+    font-size: 12px; line-height: 18px;           /* per DS spec */
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .stepper .text {
+    font-family: var(--font);
+    font-size: 14px; line-height: 22px;           /* per DS spec */
+    font-weight: 600;
+    color: var(--ui-black);
+  }
+  .stepper .text .sep {
+    margin: 0 8px;
+    font-weight: 400;
+    color: var(--ui-black);
+  }
+
+  /* ====================================================
+     Flight cards — strict DS Web component
+     Component ref: Figma 4447:134744 (PDP Flight/Desktop)
+  ==================================================== */
+  .flight-list {
+    background: var(--bg-surface);
+    width: 100%;
+    border: 1px solid var(--border-strong);       /* outer wrap #e0e0e0 */
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .flight-row {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-strong); /* divider matches outer */
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 92px;
+    box-sizing: border-box;
+  }
+  .flight-row:last-child { border-bottom: none; }
+  .flight-row:hover { background: var(--row-hover); }
+
+  /* Airline column — 30×30 logo + name centered below */
+  .airline-col {
+    width: 116px;
+    min-width: 45px;
+    max-width: 116px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    align-self: stretch;
+    justify-content: center;
+  }
+  .airline-logo {
+    width: 30px;
+    height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .airline-logo img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .airline-name {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary-w);   /* #767676 */
+    text-align: center;
+    font-weight: 400;
+    width: 100%;
+  }
+
+  /* Duration block — 4 sub-components in row with gap 12 */
+  .duration-block {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    flex-shrink: 0;
+  }
+
+  /* Stops Departure & Arrival — 72px columns, py-8 */
+  .stops-departure,
+  .stops-arrival {
+    width: 72px;
+    min-width: 42px;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 22px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .stops-departure { align-items: flex-end; text-align: right; }
+  .stops-arrival { align-items: flex-start; gap: 2px; flex-direction: row; }
+  .stops-arrival .arr-stack {
+    display: flex; flex-direction: column;
+    align-items: flex-start;
+  }
+  .stops-departure .t,
+  .stops-arrival .t {
+    font-weight: 600;
+    color: var(--text-primary);   /* #1d1d1d */
+  }
+  .stops-departure .c,
+  .stops-arrival .c {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--text-secondary-w);   /* #767676 */
+  }
+  .stops-arrival .day-plus {
+    font-family: var(--font);
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--text-primary);
+    font-weight: 400;
+  }
+
+  /* Stops graphic — 72×60 with horizontal line + dots + labels */
+  .stops-graphic {
+    width: 72px;
+    height: 60px;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .stops-graphic::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 9px);
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--icon-primary);   /* #b0b0b0 */
+    transform: translateY(-50%);
+  }
+  .stops-graphic .dots {
+    position: absolute;
+    top: calc(50% - 12px);
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    pointer-events: none;
+  }
+  .stops-graphic .dot-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .stops-graphic .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--icon-primary);
+  }
+  .stops-graphic .dot-label {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary-w);
+    opacity: 0.4;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Stops Duration — 102px column, py-8 pr-12 */
+  .stops-duration {
+    width: 102px;
+    min-width: 74px;
+    padding: 8px 12px 8px 0;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+    flex-shrink: 0;
+  }
+  .stops-duration .d { color: var(--text-primary); }
+  .stops-duration .s {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary-w);
+  }
+
+  /* Amenities — 20px icons gap-8, h-58 items-center */
+  .amenities {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 58px;
+    flex-shrink: 0;
+  }
+  .amenity-ic {
+    width: 20px;
+    height: 20px;
+    color: var(--icon-primary);   /* #b0b0b0 */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .amenities .more {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary-w);
+    font-weight: 400;
+  }
+
+  /* Price column — flex-1 expand, gap-16 items-center justify-end */
+  .price-col {
+    flex: 1 0 0;
+    min-width: 0;
+    max-height: 49px;
+    padding: 12px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+  .price-col .price-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .price-col .price {
+    font-family: var(--font);
+    font-size: 18px;
+    line-height: 25px;
+    font-weight: 600;
+    color: var(--brand-aqua);   /* #10c8ed per DS */
+  }
+  .price-col .price-label {
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text-secondary-w);
+    font-weight: 400;
+  }
+  .price-col .out-of-policy {
+    font-family: var(--font);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-danger);
+    margin-top: 2px;
+  }
+  .price-col .chev-down {
+    width: 20px;
+    height: 20px;
+    color: var(--icon-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* ====================================================
+     Responsive breakpoints
+  ==================================================== */
+  @media (max-width: 1024px) {
+    .canvas-inner { padding: 0 16px; }
+    .body { grid-template-columns: 300px 1fr; }
+  }
+
+  @media (max-width: 1100px) {
+    .flight-row { padding: 16px 16px; gap: 10px; }
+    .airline-col { width: 90px; }
+    .stops-departure,
+    .stops-arrival { width: 64px; }
+    .stops-graphic { width: 64px; }
+    .stops-duration { width: 92px; padding-right: 8px; }
+    .duration-block { gap: 10px; }
+  }
+
+  @media (max-width: 860px) {
+    .body { grid-template-columns: 280px 1fr; }
+    .canvas-inner { padding: 0 12px; }
+    .menu-tab { padding: 26px 10px; font-size: 14px; }
+    .menu-right .item { padding: 0 8px; }
+    .head-serp .search-meta { margin-right: 100px; }
+    .flight-row {
+      padding: 14px 12px;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .airline-col { width: 72px; min-width: 50px; }
+    .airline-logo { width: 26px; height: 26px; font-size: 16px; }
+    .airline-name { font-size: 13px; line-height: 16px; }
+    .stops-departure,
+    .stops-arrival,
+    .stops-graphic { width: 56px; }
+    .stops-duration { width: 78px; padding-right: 4px; font-size: 14px; line-height: 20px; }
+    .stops-departure,
+    .stops-arrival { font-size: 15px; line-height: 21px; }
+    .amenities { gap: 6px; }
+    .price-col { padding: 12px 4px; gap: 10px; }
+    .price-col .price { font-size: 17px; line-height: 22px; }
+  }
+
+  @media (max-width: 680px) {
+    .body { grid-template-columns: 1fr; }
+    .sidebar { display: none; }   /* collapsed sidebar on small screens */
+    .amenities { display: none; }
+  }
+
+  /* ====================================================
+     STAGE NAVIGATION + SHARED HELPERS
+  ==================================================== */
+  .stage[hidden] { display: none; }
+  .trip-item { cursor: pointer; user-select: none; }
+  .trip-item:hover { border-color: var(--brand-blue); }
+  .trip-item.done .right { color: #2ea44f; }
+  .trip-item.skipped { opacity: 0.5; }
+  .trip-item.skipped .right { color: var(--text-secondary-w); }
+
+  .continue-bar {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .btn-primary {
+    background: var(--brand-blue);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 12px 20px;
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary:hover { filter: brightness(1.05); }
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border-rgba);
+    border-radius: 4px;
+    padding: 12px 20px;
+    font-family: var(--font);
+    font-size: 14px; line-height: 20px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Home stage: hide sidebar, full-width canvas */
+  .app[data-stage="home"] .sidebar { display: none; }
+  .app[data-stage="home"] .body { grid-template-columns: 1fr; }
+  .app[data-stage="home"] .canvas { padding: 0; }
+
+  /* ====================================================
+     STAGE 1 — HOME (Discover tab with AI prompt)
+  ==================================================== */
+  .home-canvas {
+    padding: 48px 24px 60px;
+    background: var(--bg-warm);
+    min-height: 100%;
+  }
+  .home-inner {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .home-tabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid var(--border-strong);
+    margin-bottom: 32px;
+  }
+  .home-tab {
+    padding: 0 4px 12px;
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text-secondary-g);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .home-tab.active {
+    color: var(--text-primary);
+    font-weight: 600;
+    border-bottom-color: var(--brand-blue);
+  }
+  .home-greeting {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font);
+    font-size: 28px; line-height: 1.2;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+  .home-greeting .star { color: var(--brand-blue); font-size: 22px; }
+  .home-sub {
+    font-family: var(--font);
+    font-size: 15px; line-height: 22px;
+    color: var(--text-secondary-g);
+    margin-bottom: 24px;
+  }
+  .home-prompt-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--brand-blue);
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: var(--shadow-l);
+    margin-bottom: 28px;
+  }
+  .home-prompt-label {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font);
+    font-size: 12px; line-height: 15px;
+    font-weight: 600;
+    color: var(--brand-blue);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 10px;
+  }
+  .home-prompt-input {
+    font-family: var(--font);
+    font-size: 18px; line-height: 26px;
+    color: var(--text-primary);
+    padding: 4px 0 16px;
+    min-height: 30px;
+    border-bottom: 1px solid var(--border-weak);
+    margin-bottom: 14px;
+  }
+  .home-prompt-input .cursor {
+    display: inline-block;
+    width: 2px; height: 22px;
+    background: var(--brand-blue);
+    vertical-align: middle;
+    animation: blink-cursor 1.1s steps(1) infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink-cursor { 50% { opacity: 0; } }
+  .prompt-actions {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .prompt-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prompt-pill {
+    background: var(--bg-warm);
+    border: 1px solid var(--border-rgba);
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-family: var(--font);
+    font-size: 12px; line-height: 18px;
+    color: var(--text-primary);
+  }
+  .templates-label {
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--text-secondary-g);
+    margin-bottom: 10px;
+  }
+  .templates-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .template-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 14px;
+    cursor: pointer;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .template-card:hover { border-color: var(--brand-blue); }
+  .template-card .ic { font-size: 20px; }
+  .template-card .tname {
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .template-card .tdesc {
+    font-family: var(--font);
+    font-size: 12px; line-height: 16px;
+    color: var(--text-secondary-g);
+  }
+  .fallback-link {
+    text-align: center;
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--text-secondary-g);
+    margin-bottom: 40px;
+  }
+  .fallback-link a {
+    color: var(--brand-blue);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .recent-section {
+    border-top: 1px solid var(--border-weak);
+    padding-top: 24px;
+  }
+  .recent-h {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .recent-h .t {
+    font-family: var(--font);
+    font-size: 14px; font-weight: 600;
+    color: var(--text-primary);
+  }
+  .recent-h .all {
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--brand-blue);
+    cursor: pointer;
+  }
+  .recent-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .recent-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 14px;
+    cursor: pointer;
+  }
+  .recent-card:hover { border-color: var(--brand-blue); }
+  .recent-card .rt {
+    font-family: var(--font);
+    font-size: 14px; font-weight: 600;
+    color: var(--text-primary);
+  }
+  .recent-card .rm {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--text-secondary-g);
+    margin-top: 4px;
+  }
+  @media (max-width: 860px) {
+    .templates-grid { grid-template-columns: repeat(2, 1fr); }
+    .recent-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ====================================================
+     STAGE 3 — RETURN with onward-locked confirmation bar
+  ==================================================== */
+  .onward-locked {
+    background: var(--brand-blue);
+    color: white;
+    border-radius: 4px 4px 0 0;
+    padding: 10px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font);
+    font-size: 14px;
+  }
+  .onward-locked .lhs {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .onward-locked .lhs .check {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .onward-locked .rhs {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 13px;
+  }
+  .onward-locked .rhs span { cursor: pointer; opacity: 0.95; }
+  .onward-locked .rhs span:hover { opacity: 1; text-decoration: underline; }
+
+  .price-delta {
+    font-family: var(--font);
+    font-size: 11px;
+    margin-top: 2px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .price-delta.zero { background: rgba(16, 200, 100, 0.12); color: #1a7c43; }
+  .price-delta.plus { background: rgba(237, 95, 16, 0.12); color: var(--text-danger); }
+  [data-theme="dark"] .price-delta.zero { color: #4dd17a; }
+
+  /* ====================================================
+     STAGE 4 — FARE FAMILIES
+  ==================================================== */
+  .flight-strip {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 14px;
+    flex-wrap: wrap;
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .flight-strip .fs-logo {
+    width: 30px; height: 30px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .flight-strip .fs-logo img { width: 100%; height: 100%; object-fit: contain; }
+  .flight-strip .fs-leg { display: flex; align-items: baseline; gap: 6px; }
+  .flight-strip .fs-leg .t { font-weight: 600; }
+  .flight-strip .fs-leg .c { color: var(--text-secondary-w); font-size: 13px; }
+  .flight-strip .arrow { color: var(--icon-primary); }
+  .flight-strip .fs-mid {
+    color: var(--text-secondary-w);
+    padding: 0 4px;
+  }
+  .flight-strip .fs-edit {
+    margin-left: auto;
+    color: var(--brand-blue);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .ai-banner {
+    background: linear-gradient(90deg, rgba(22, 134, 247, 0.08), rgba(22, 134, 247, 0.02));
+    border: 1px solid rgba(22, 134, 247, 0.3);
+    border-radius: 4px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .ai-banner .lhs { display: flex; align-items: center; gap: 10px; }
+  .ai-banner .star {
+    width: 20px; height: 20px;
+    background: var(--brand-blue);
+    color: white;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .ai-banner .links { color: var(--brand-blue); font-size: 13px; cursor: pointer; }
+
+  .fare-grid {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    display: grid;
+    grid-template-columns: 200px repeat(4, 1fr);
+    overflow: hidden;
+  }
+  .fare-grid > div {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-weak);
+    border-right: 1px solid var(--border-weak);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .fare-grid > div:nth-child(5n) { border-right: none; }
+  .fare-grid > .fc-head {
+    background: var(--bg-warm);
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .fare-grid > .fc-head.rec {
+    background: rgba(22, 134, 247, 0.06);
+    box-shadow: inset 0 -2px 0 var(--brand-blue);
+    position: relative;
+  }
+  .rec-badge {
+    position: absolute;
+    top: -10px; left: 12px;
+    background: var(--brand-blue);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .fc-head .fname {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .fc-head .fdesc {
+    color: var(--text-secondary-g);
+    font-size: 12px;
+    font-weight: 400;
+    margin-bottom: 8px;
+  }
+  .fc-head .fprice {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--brand-aqua);
+  }
+  .fc-head .fprice .pp {
+    color: var(--text-secondary-w);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .fc-head .ftotal {
+    color: var(--text-secondary-w);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .fc-label {
+    background: var(--bg-surface);
+    color: var(--text-secondary-g);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px;
+  }
+  .fc-value {
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+  .fc-value.good { color: #2ea44f; }
+  .fc-value.bad { color: var(--text-danger); }
+  .fc-value.muted { color: var(--text-secondary-w); }
+  .fc-bottom {
+    border-bottom: none !important;
+    background: var(--bg-warm);
+  }
+  .fc-bottom .select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-rgba);
+    border-radius: 4px;
+    padding: 8px 12px;
+    text-align: center;
+    cursor: pointer;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .fc-bottom .select:hover { border-color: var(--brand-blue); }
+  .fc-bottom .select.primary {
+    background: var(--brand-blue);
+    color: white;
+    border-color: var(--brand-blue);
+  }
+  @media (max-width: 1100px) {
+    .fare-grid { grid-template-columns: 160px repeat(4, 1fr); }
+  }
+
+  /* ====================================================
+     STAGE 5 — CHECKOUT
+  ==================================================== */
+  .checkout-stack { display: flex; flex-direction: column; gap: 16px; }
+  .co-section {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+  .co-h {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-weak);
+  }
+  .co-h .title {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .co-h .auto {
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--brand-blue);
+  }
+  .traveler-row, .pay-row, .approval-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-weak);
+  }
+  .traveler-row:last-child, .pay-row:last-child, .approval-row:last-child {
+    border-bottom: none;
+  }
+  .tr-avatar, .ap-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #a8b5c3, #6b7c93);
+    color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .tr-info, .ap-info { flex: 1; min-width: 0; }
+  .tr-name {
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .tr-meta {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--text-secondary-g);
+    margin-top: 1px;
+  }
+  .tr-badge {
+    background: rgba(16, 200, 100, 0.14);
+    color: #1a7c43;
+    padding: 3px 9px;
+    border-radius: 100px;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  [data-theme="dark"] .tr-badge { color: #4dd17a; }
+  .pay-row .pic {
+    width: 44px; height: 28px;
+    background: linear-gradient(135deg, #1a1f71, #0066b2);
+    color: white;
+    border-radius: 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .pay-row .pname, .ap-info .name {
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .pay-row .pmeta, .ap-info .meta {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--text-secondary-g);
+    margin-top: 1px;
+  }
+  .change-link {
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--brand-blue);
+    cursor: pointer;
+  }
+  .route-tag {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--brand-blue);
+    background: rgba(22, 134, 247, 0.1);
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  .total-block {
+    background: var(--stepper-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 18px 24px;
+  }
+  .total-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 4px 0;
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .total-row .lab { color: var(--text-secondary-g); }
+  .total-row.grand {
+    border-top: 1px solid var(--border-weak);
+    margin-top: 8px;
+    padding-top: 12px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .total-row.grand .val {
+    font-size: 22px;
+    color: var(--text-primary);
+  }
+  .total-note {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--text-secondary-w);
+    display: flex; justify-content: space-between;
+    padding-top: 4px;
+  }
+  .total-note .ok { color: #2ea44f; }
+  [data-theme="dark"] .total-note .ok { color: #4dd17a; }
+
+  /* ====================================================
+     STAGE 6 — SUCCESS
+  ==================================================== */
+  .success-hero {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 40px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .success-hero .check {
+    width: 64px; height: 64px;
+    background: rgba(16, 200, 100, 0.14);
+    color: #2ea44f;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+  }
+  [data-theme="dark"] .success-hero .check { color: #4dd17a; }
+  .success-hero .check svg { width: 32px; height: 32px; }
+  .success-hero .title {
+    font-family: var(--font);
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+  .success-hero .sub {
+    font-family: var(--font);
+    font-size: 15px;
+    color: var(--text-secondary-g);
+    margin-bottom: 8px;
+  }
+  .success-hero .pnr {
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--text-secondary-w);
+  }
+  .success-hero .pnr b { color: var(--text-primary); font-family: 'SF Mono', Menlo, Consolas, monospace; }
+
+  .receipt-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .receipt-card .rh {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-weak);
+    margin-bottom: 8px;
+  }
+  .receipt-card .rh .rt {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .receipt-card .rh .ra {
+    font-family: var(--font);
+    font-size: 13px;
+    color: var(--brand-blue);
+    cursor: pointer;
+  }
+  .ticket-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0;
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .ticket-row .tval {
+    color: var(--text-secondary-w);
+    font-family: 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
+  }
+
+  .next-title {
+    font-family: var(--font);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 24px 0 12px;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .next-title .hint {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-secondary-g);
+  }
+  .next-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .next-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .next-card.suggested { border-color: var(--brand-blue); background: rgba(22, 134, 247, 0.04); }
+  .next-card.completed { opacity: 0.7; }
+  .next-card .nic {
+    width: 36px; height: 36px;
+    background: var(--bg-warm);
+    border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .next-card.suggested .nic { background: rgba(22, 134, 247, 0.12); }
+  .next-card.completed .nic { background: rgba(16, 200, 100, 0.12); color: #2ea44f; }
+  .next-card .nbody { flex: 1; min-width: 0; }
+  .next-card .nt {
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .next-card .nd {
+    font-family: var(--font);
+    font-size: 12px;
+    color: var(--text-secondary-g);
+    margin-top: 2px;
+  }
+  .next-card .ncta {
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .next-card .ncta.primary {
+    background: var(--brand-blue);
+    color: white;
+  }
+  .next-card .ncta.ghost {
+    color: var(--brand-blue);
+  }
+  @media (max-width: 860px) {
+    .next-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+      <path d="M2 12h20"/>
+    </symbol>
+    <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+      <path d="M12 17h.01"/>
+    </symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 6 6 18"/>
+      <path d="m6 6 12 12"/>
+    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+    </symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+      <rect width="20" height="14" x="2" y="6" rx="2"/>
+    </symbol>
+    <symbol id="i-utensils" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+      <path d="M7 2v20"/>
+      <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+    </symbol>
+    <symbol id="i-no-refund" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="m9 9 6 6"/>
+      <path d="m15 9-6 6"/>
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" x2="12" y1="19" y2="22"/>
+    </symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5"/>
+      <path d="m5 12 7-7 7 7"/>
+    </symbol>
+    <symbol id="i-arrows-lr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m16 3 4 4-4 4"/>
+      <path d="M20 7H4"/>
+      <path d="m8 21-4-4 4-4"/>
+      <path d="M4 17h16"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 6 9 17l-5-5"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+    </symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+    </symbol>
+    <symbol id="i-suitcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 7h-3V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM9 5h6v2H9z"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app" data-stage="home">
+
+  <!-- ============================================ TOP NAV ============================================ -->
+  <nav class="wgp-nav">
+    <div class="wgp-nav-content">
+      <div class="wgp-logo"><!-- Logo placeholder — replace with Figma asset --></div>
+      <div class="wgp-menu">
+        <a class="menu-tab active">Travel</a>
+        <a class="menu-tab">Expenses</a>
+        <a class="menu-tab">Insights</a>
+        <div class="menu-right">
+          <div class="item">
+            <svg width="20" height="20"><use href="#i-globe"/></svg>
+            <svg width="14" height="14"><use href="#i-chev-down"/></svg>
+          </div>
+          <button class="item theme-toggle" aria-label="Toggle theme">
+            <svg width="20" height="20" class="ic-moon"><use href="#i-moon"/></svg>
+            <svg width="20" height="20" class="ic-sun"><use href="#i-sun"/></svg>
+          </button>
+          <div class="item">
+            <svg width="20" height="20"><use href="#i-help"/></svg>
+          </div>
+          <div class="item">
+            <div class="nav-avatar">W</div>
+            <svg width="14" height="14"><use href="#i-chev-down"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================================ BODY ============================================ -->
+  <div class="body">
+
+    <!-- ============= Sidebar ============= -->
+    <aside class="sidebar">
+
+      <div class="side-header">
+        <span class="label-uppercase">trip items</span>
+      </div>
+
+      <div class="trip-items-wrap">
+        <div class="trip-item active" data-go="onward" data-trip-flight>
+          <div class="head">
+            <div class="head-left">
+              <span class="radio-checked"></span>
+              <span class="label">Flight</span>
+            </div>
+            <span class="right" data-flight-step>step 1 of 2 · onward</span>
+          </div>
+          <div class="preview" data-flight-preview>14 options · top pick ZIPAIR ZG-54</div>
+          <div class="subtags" data-flight-tags>
+            <span class="subtag">SIN→NRT</span>
+            <span class="subtag">20 May</span>
+            <span class="subtag">Eco</span>
+            <span class="subtag">Star Alliance</span>
+          </div>
+        </div>
+
+        <div class="trip-item" data-trip-hotel>
+          <div class="head">
+            <div class="head-left">
+              <span class="checkbox-empty">▢</span>
+              <span class="label">Hotel</span>
+            </div>
+            <span class="right" data-hotel-state>11 prepared</span>
+          </div>
+          <div class="preview" data-hotel-preview>Near Shibuya (venue) · 7 within corp rate</div>
+        </div>
+
+        <div class="trip-item" data-trip-addons>
+          <div class="head">
+            <div class="head-left">
+              <span class="checkbox-empty">▢</span>
+              <span class="label">Add-ons</span>
+            </div>
+            <span class="right" data-addons-state>4 likely</span>
+          </div>
+          <div class="preview" data-addons-preview>eSIM · transfer · insurance · baggage</div>
+        </div>
+      </div>
+
+      <div class="side-spacer"></div>
+
+      <div class="side-header tall">
+        <div class="proai-logo"><svg width="12" height="12"><use href="#i-sparkle"/></svg></div>
+        <span class="proai-label">Pro AI</span>
+        <span class="label-uppercase right">flight onward</span>
+      </div>
+
+      <div class="pro-ai-search">
+        <div class="user-message" data-ai-msg>I need a one-way SIN→NRT flight on Wed 20 May for 5 ppl. Non-stop preferred, morning departure, capped at S$1,200/pax. Star Alliance + ZIPAIR ok.</div>
+        <div class="thinking-row" data-ai-thinking><span class="thinking-word">Thinking</span><span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></div>
+        <div class="input-bar">
+          <span class="placeholder">Ask me anything</span>
+          <span class="actions">
+            <span class="mic"><svg width="20" height="20"><use href="#i-mic"/></svg></span>
+            <span class="send"><svg width="18" height="18" stroke="white"><use href="#i-arrow-up"/></svg></span>
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============= Main canvas — only vertical scroll area ============= -->
+    <main class="canvas">
+
+      <!-- STAGE 1 — HOME (AI prompt replaces traditional search form) -->
+      <div class="home-canvas stage" data-stage="home">
+        <div class="home-inner">
+          <div class="home-tabs">
+            <div class="home-tab active">Discover</div>
+            <div class="home-tab">My trips</div>
+            <div class="home-tab">Approvals</div>
+          </div>
+
+          <div class="home-greeting"><span class="star">✦</span> Hi Wasil — where to?</div>
+          <div class="home-sub">Just describe your trip in plain language. I'll handle policy, filtering, and ranking.</div>
+
+          <div class="home-prompt-card">
+            <div class="home-prompt-label"><svg width="14" height="14" style="color:var(--brand-blue)"><use href="#i-sparkle"/></svg>Pro AI · trip prompt</div>
+            <div class="home-prompt-input">Engineering offsite to Tokyo May 20–24, 5 ppl, ~S$1,200 pp budget<span class="cursor"></span></div>
+            <div class="prompt-actions">
+              <div class="prompt-pills">
+                <span class="prompt-pill">@ team-eng</span>
+                <span class="prompt-pill">project: ENG-OFF-26</span>
+                <span class="prompt-pill">↻ template: offsite</span>
+              </div>
+              <button class="btn-primary" data-next="onward">Plan trip <svg width="14" height="14"><use href="#i-arrow-right"/></svg></button>
+            </div>
+          </div>
+
+          <div class="templates-label">Or try a template</div>
+          <div class="templates-grid">
+            <div class="template-card" data-next="onward">
+              <div class="ic"><svg width="20" height="20" stroke="var(--brand-blue)"><use href="#i-plane"/></svg></div>
+              <div class="tname">Single business trip</div>
+              <div class="tdesc">e.g. "Client meet in HK next Tue"</div>
+            </div>
+            <div class="template-card" data-next="onward">
+              <div class="ic"><svg width="20" height="20" stroke="var(--brand-blue)"><use href="#i-suitcase"/></svg></div>
+              <div class="tname">Team offsite</div>
+              <div class="tdesc">e.g. "5 ppl to Bali Q3"</div>
+            </div>
+            <div class="template-card" data-next="onward">
+              <div class="ic"><svg width="20" height="20" stroke="var(--brand-blue)"><use href="#i-calendar"/></svg></div>
+              <div class="tname">Conference</div>
+              <div class="tdesc">e.g. "AWS re:Invent Vegas Dec 1"</div>
+            </div>
+            <div class="template-card" data-next="onward">
+              <div class="ic"><svg width="20" height="20" stroke="var(--brand-blue)"><use href="#i-calendar"/></svg></div>
+              <div class="tname">Repeat last trip</div>
+              <div class="tdesc">your SF Q1 review</div>
+            </div>
+          </div>
+
+          <div class="fallback-link">Prefer the old form?  <a>Switch to traditional search ↗</a></div>
+
+          <div class="recent-section">
+            <div class="recent-h"><span class="t">Recent activity</span><span class="all">View all</span></div>
+            <div class="recent-grid">
+              <div class="recent-card" data-next="onward"><div class="rt">SIN ⇄ NRT</div><div class="rm">20 May – 24 May  ·  1 adult, Economy</div></div>
+              <div class="recent-card"><div class="rt">SIN ⇄ SFO</div><div class="rm">Q1 review  ·  2 weeks ago</div></div>
+              <div class="recent-card"><div class="rt">SIN ⇄ LHR</div><div class="rm">client visit  ·  last month</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 2 — ONWARD selection (existing hi-fi content) -->
+      <div class="canvas-inner stage" data-stage="onward" hidden>
+
+        <div class="head-serp">
+          <div class="search-meta">
+            <h1>
+              Singapore (SIN)
+              <span class="swap"><svg width="18" height="18"><use href="#i-arrows-lr"/></svg></span>
+              Tokyo (NRT)
+            </h1>
+            <div class="meta-line">Wed 20 May – Sun 24 May  ·  5 adults  ·  Economy</div>
+          </div>
+          <button class="btn-save-exit">Save & exit</button>
+
+          <div class="filter-set">
+            <button class="filter-pill">
+              Sort by: Best for business
+              <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span>
+            </button>
+            <button class="filter-pill active">
+              Non-stop
+              <span class="ic"><svg width="12" height="12"><use href="#i-x"/></svg></span>
+            </button>
+            <button class="filter-pill active">
+              Departure: Wed AM
+              <span class="ic"><svg width="12" height="12"><use href="#i-x"/></svg></span>
+            </button>
+            <button class="filter-pill">
+              Price
+              <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span>
+            </button>
+            <button class="filter-pill active">
+              Star Alliance (+1)
+              <span class="ic"><svg width="12" height="12"><use href="#i-x"/></svg></span>
+            </button>
+            <button class="filter-pill">
+              Travel policy
+              <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span>
+            </button>
+            <button class="filter-pill">
+              More
+              <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stepper + flight list wrapped in a single white container -->
+        <div class="serp-container">
+
+          <div class="stepper">
+            <div class="num">1</div>
+            <div class="text">
+              Select departure flight
+              <span class="sep">·</span>
+              Wed, 20 May
+            </div>
+          </div>
+
+          <div class="flight-list">
+
+            <!-- Card 1: SQ non-stop -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/SQ.png" alt="Singapore Airlines"></div>
+                <div class="airline-name">Singapore Airlines</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">21:55</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">05:30</span>
+                    <span class="c">NRT</span>
+                  </div>
+                  <span class="day-plus">+1</span>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">7h 35m</span>
+                  <span class="s">non-stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$1,180</span>
+                  <span class="price-label">return</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <!-- Card 2: Scoot non-stop -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/TR.png" alt="Scoot"></div>
+                <div class="airline-name">Scoot</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">23:05</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">07:05</span>
+                    <span class="c">NRT</span>
+                  </div>
+                  <span class="day-plus">+1</span>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">7h</span>
+                  <span class="s">non-stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-no-refund"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$743</span>
+                  <span class="price-label">return</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <!-- Card 3: ZIPAIR non-stop -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/ZG.png" alt="ZIPAIR Tokyo"></div>
+                <div class="airline-name">ZIPAIR Tokyo</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">00:30</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">08:50</span>
+                    <span class="c">NRT</span>
+                  </div>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">7h 20m</span>
+                  <span class="s">non-stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-no-refund"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$870</span>
+                  <span class="price-label">return</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <!-- Card 4: China Eastern — 1 stop PVG -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/MU.png" alt="China Eastern"></div>
+                <div class="airline-name">China Eastern</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">10:10</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="1">
+                  <div class="dots">
+                    <div class="dot-group">
+                      <div class="dot"></div>
+                      <div class="dot-label">PVG</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">20:55</span>
+                    <span class="c">NRT</span>
+                  </div>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">9h 45m</span>
+                  <span class="s">1 stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$687</span>
+                  <span class="price-label">return</span>
+                  <span class="out-of-policy">Out of policy</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <!-- Card 5: ANA non-stop -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/NH.png" alt="All Nippon Airways"></div>
+                <div class="airline-name">All Nippon Airways</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">09:00</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">17:15</span>
+                    <span class="c">NRT</span>
+                  </div>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">6h 45m</span>
+                  <span class="s">non-stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$1,420</span>
+                  <span class="price-label">return</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <!-- Card 6: Scoot non-stop -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/TR.png" alt="Scoot"></div>
+                <div class="airline-name">Scoot</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">01:00</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">11:15</span>
+                    <span class="c">NRT</span>
+                  </div>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">9h 15m</span>
+                  <span class="s">non-stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-no-refund"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$764</span>
+                  <span class="price-label">return</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <!-- Card 7: JAL non-stop -->
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/JL.png" alt="Japan Airlines"></div>
+                <div class="airline-name">Japan Airlines</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure">
+                  <span class="t">07:35</span>
+                  <span class="c">SIN</span>
+                </div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival">
+                  <div class="arr-stack">
+                    <span class="t">16:00</span>
+                    <span class="c">NRT</span>
+                  </div>
+                </div>
+                <div class="stops-duration">
+                  <span class="d">7h 25m</span>
+                  <span class="s">non-stop</span>
+                </div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$1,355</span>
+                  <span class="price-label">return</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="continue-bar">
+          <button class="btn-primary" data-next="return">Continue to return flight <svg width="14" height="14"><use href="#i-arrow-right"/></svg></button>
+        </div>
+
+      </div>
+
+      <!-- STAGE 3 — RETURN selection (onward locked at top) =================== -->
+      <div class="canvas-inner stage" data-stage="return" hidden>
+
+        <div class="head-serp">
+          <div class="search-meta">
+            <h1>
+              Tokyo (NRT)
+              <span class="swap"><svg width="18" height="18"><use href="#i-arrows-lr"/></svg></span>
+              Singapore (SIN)
+            </h1>
+            <div class="meta-line">Sun 24 May  ·  5 adults  ·  Economy  ·  return for ZIPAIR ZG-54</div>
+          </div>
+          <button class="btn-save-exit">Save & exit</button>
+
+          <div class="filter-set">
+            <button class="filter-pill">Sort by: Best for business <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span></button>
+            <button class="filter-pill active">Non-stop <span class="ic"><svg width="12" height="12"><use href="#i-x"/></svg></span></button>
+            <button class="filter-pill active">Departure: Sun PM <span class="ic"><svg width="12" height="12"><use href="#i-x"/></svg></span></button>
+            <button class="filter-pill">Price <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span></button>
+            <button class="filter-pill active">ZIPAIR (+1) <span class="ic"><svg width="12" height="12"><use href="#i-x"/></svg></span></button>
+            <button class="filter-pill">Travel policy <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span></button>
+            <button class="filter-pill">More <span class="ic"><svg width="14" height="14"><use href="#i-chev-down"/></svg></span></button>
+          </div>
+        </div>
+
+        <div class="serp-container">
+          <!-- Onward locked confirmation bar -->
+          <div class="onward-locked">
+            <div class="lhs">
+              <span class="check"><svg width="10" height="10" stroke="white" stroke-width="3"><use href="#i-check"/></svg></span>
+              <span><b>Departure selected</b>  ·  ZIPAIR ZG-54  ·  SIN 00:30 → NRT 08:50  ·  Wed 20 May</span>
+            </div>
+            <div class="rhs"><span>Change</span><span>✕</span></div>
+          </div>
+
+          <div class="stepper">
+            <div class="num">2</div>
+            <div class="text">Select return flight <span class="sep">·</span> Sun, 24 May</div>
+          </div>
+
+          <div class="flight-list">
+
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/ZG.png" alt="ZIPAIR Tokyo"></div>
+                <div class="airline-name">ZIPAIR Tokyo</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure"><span class="t">18:55</span><span class="c">NRT</span></div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival"><div class="arr-stack"><span class="t">01:35</span><span class="c">SIN</span></div><span class="day-plus">+1</span></div>
+                <div class="stops-duration"><span class="d">7h 40m</span><span class="s">non-stop</span></div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$870</span>
+                  <span class="price-label">return</span>
+                  <span class="price-delta zero">+ S$0  ·  same airline</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/SQ.png" alt="Singapore Airlines"></div>
+                <div class="airline-name">Singapore Airlines</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure"><span class="t">07:00</span><span class="c">NRT</span></div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival"><div class="arr-stack"><span class="t">13:30</span><span class="c">SIN</span></div></div>
+                <div class="stops-duration"><span class="d">7h 30m</span><span class="s">non-stop</span></div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$1,180</span>
+                  <span class="price-label">return</span>
+                  <span class="price-delta plus">+ S$310  ·  mixed airline</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/NH.png" alt="All Nippon Airways"></div>
+                <div class="airline-name">All Nippon Airways</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure"><span class="t">17:35</span><span class="c">NRT</span></div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival"><div class="arr-stack"><span class="t">00:15</span><span class="c">SIN</span></div><span class="day-plus">+1</span></div>
+                <div class="stops-duration"><span class="d">7h 40m</span><span class="s">non-stop</span></div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$1,420</span>
+                  <span class="price-label">return</span>
+                  <span class="price-delta plus">+ S$550  ·  mixed airline</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/JL.png" alt="Japan Airlines"></div>
+                <div class="airline-name">Japan Airlines</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure"><span class="t">22:40</span><span class="c">NRT</span></div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival"><div class="arr-stack"><span class="t">05:15</span><span class="c">SIN</span></div><span class="day-plus">+1</span></div>
+                <div class="stops-duration"><span class="d">7h 35m</span><span class="s">non-stop</span></div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-utensils"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$1,355</span>
+                  <span class="price-label">return</span>
+                  <span class="price-delta plus">+ S$485  ·  mixed airline</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+            <div class="flight-row">
+              <div class="airline-col">
+                <div class="airline-logo"><img src="https://images.kiwi.com/airlines/64/TR.png" alt="Scoot"></div>
+                <div class="airline-name">Scoot</div>
+              </div>
+              <div class="duration-block">
+                <div class="stops-departure"><span class="t">14:20</span><span class="c">NRT</span></div>
+                <div class="stops-graphic" data-stops="0"></div>
+                <div class="stops-arrival"><div class="arr-stack"><span class="t">20:55</span><span class="c">SIN</span></div></div>
+                <div class="stops-duration"><span class="d">7h 35m</span><span class="s">non-stop</span></div>
+              </div>
+              <div class="amenities">
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-briefcase"/></svg></span>
+                <span class="amenity-ic"><svg width="20" height="20"><use href="#i-no-refund"/></svg></span>
+              </div>
+              <div class="price-col">
+                <div class="price-content">
+                  <span class="price">S$743</span>
+                  <span class="price-label">return</span>
+                  <span class="price-delta plus">+ S$120  ·  mixed airline</span>
+                </div>
+                <span class="chev-down"><svg width="20" height="20"><use href="#i-chev-down"/></svg></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="continue-bar">
+          <button class="btn-secondary" data-next="onward">← Back</button>
+          <button class="btn-primary" data-next="fare">Continue to fare <svg width="14" height="14"><use href="#i-arrow-right"/></svg></button>
+        </div>
+
+      </div>
+
+      <!-- STAGE 4 — FARE families ============================================ -->
+      <div class="canvas-inner stage" data-stage="fare" hidden>
+
+        <div class="head-serp">
+          <div class="search-meta">
+            <h1>Pick fare for both legs</h1>
+            <div class="meta-line">ZIPAIR ZG-54 + ZG-53  ·  5 travelers  ·  applies to both directions</div>
+          </div>
+          <button class="btn-save-exit">Save & exit</button>
+        </div>
+
+        <div class="flight-strip">
+          <div class="fs-logo"><img src="https://images.kiwi.com/airlines/64/ZG.png" alt="ZIPAIR"></div>
+          <div class="fs-leg"><span class="t">SIN</span><span class="c">00:30 Wed</span></div>
+          <span class="arrow">→</span>
+          <div class="fs-leg"><span class="t">NRT</span><span class="c">08:50</span></div>
+          <div class="fs-mid">·</div>
+          <div class="fs-leg"><span class="t">NRT</span><span class="c">18:55 Sun</span></div>
+          <span class="arrow">→</span>
+          <div class="fs-leg"><span class="t">SIN</span><span class="c">01:35 +1</span></div>
+          <span class="fs-edit" data-next="onward">change flights</span>
+        </div>
+
+        <div class="ai-banner">
+          <div class="lhs">
+            <span class="star"><svg width="12" height="12" fill="white"><use href="#i-sparkle"/></svg></span>
+            <span><b>Pro AI recommends Eco Flex</b> — free date changes, within policy, fits your team's history</span>
+          </div>
+          <span class="links">why? · override policy</span>
+        </div>
+
+        <div class="fare-grid">
+          <div class="fc-head"><span style="color:var(--text-secondary-w);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Fare family</span></div>
+          <div class="fc-head">
+            <div class="fname">Eco Lite</div>
+            <div class="fdesc">cheapest, no extras</div>
+            <div class="fprice">S$780 <span class="pp">/ pax</span></div>
+            <div class="ftotal">5 pax: S$3,900</div>
+          </div>
+          <div class="fc-head rec">
+            <div class="rec-badge">✦ AI recommends</div>
+            <div class="fname">Eco Flex</div>
+            <div class="fdesc">free changes, baggage</div>
+            <div class="fprice">S$900 <span class="pp">/ pax</span></div>
+            <div class="ftotal">5 pax: S$4,500</div>
+          </div>
+          <div class="fc-head">
+            <div class="fname">Premium Eco</div>
+            <div class="fdesc">extra space, priority</div>
+            <div class="fprice">S$1,440 <span class="pp">/ pax</span></div>
+            <div class="ftotal">5 pax: S$7,200</div>
+          </div>
+          <div class="fc-head">
+            <div class="fname">Business</div>
+            <div class="fdesc">lie-flat, lounge</div>
+            <div class="fprice">S$3,900 <span class="pp">/ pax</span></div>
+            <div class="ftotal">5 pax: S$19,500</div>
+          </div>
+
+          <div class="fc-label"><svg width="14" height="14"><use href="#i-briefcase"/></svg> Checked baggage</div>
+          <div class="fc-value muted">none (paid add)</div>
+          <div class="fc-value good">23 kg incl.</div>
+          <div class="fc-value good">32 kg incl.</div>
+          <div class="fc-value good">40 kg incl.</div>
+
+          <div class="fc-label"><svg width="14" height="14"><use href="#i-calendar"/></svg> Date change</div>
+          <div class="fc-value bad">S$150 + diff</div>
+          <div class="fc-value good">free</div>
+          <div class="fc-value good">free</div>
+          <div class="fc-value good">free</div>
+
+          <div class="fc-label"><svg width="14" height="14"><use href="#i-arrow-right"/></svg> Refund</div>
+          <div class="fc-value bad">non-refundable</div>
+          <div class="fc-value muted">credit (90 days)</div>
+          <div class="fc-value good">75% refund</div>
+          <div class="fc-value good">full refund</div>
+
+          <div class="fc-label"><svg width="14" height="14"><use href="#i-check"/></svg> Policy</div>
+          <div class="fc-value good">compliant</div>
+          <div class="fc-value good">compliant</div>
+          <div class="fc-value bad">needs override</div>
+          <div class="fc-value bad">leadership only</div>
+
+          <div class="fc-bottom"></div>
+          <div class="fc-bottom"><div class="select">Select Eco Lite</div></div>
+          <div class="fc-bottom"><div class="select primary" data-next="checkout">Select Eco Flex →</div></div>
+          <div class="fc-bottom"><div class="select">Select Premium</div></div>
+          <div class="fc-bottom"><div class="select">Select Business</div></div>
+        </div>
+
+        <div class="continue-bar">
+          <button class="btn-secondary" data-next="return">← Back</button>
+          <button class="btn-primary" data-next="checkout">Continue to checkout <svg width="14" height="14"><use href="#i-arrow-right"/></svg></button>
+        </div>
+
+      </div>
+
+      <!-- STAGE 5 — CHECKOUT ================================================ -->
+      <div class="canvas-inner stage" data-stage="checkout" hidden>
+
+        <div class="head-serp">
+          <div class="search-meta">
+            <h1>Review & checkout</h1>
+            <div class="meta-line">Tokyo offsite  ·  ENG-OFF-26  ·  5 travelers  ·  Approver: M. Lin</div>
+          </div>
+          <button class="btn-save-exit">Save draft</button>
+        </div>
+
+        <div class="flight-strip">
+          <div class="fs-logo"><img src="https://images.kiwi.com/airlines/64/ZG.png" alt="ZIPAIR"></div>
+          <div class="fs-leg"><span class="t">SIN</span><span class="c">00:30 Wed</span></div>
+          <span class="arrow">→</span>
+          <div class="fs-leg"><span class="t">NRT</span><span class="c">08:50</span></div>
+          <div class="fs-mid">·</div>
+          <div class="fs-leg"><span class="t">NRT</span><span class="c">18:55 Sun</span></div>
+          <span class="arrow">→</span>
+          <div class="fs-leg"><span class="t">SIN</span><span class="c">01:35 +1</span></div>
+          <span style="margin-left:8px;font-size:12px;color:var(--text-secondary-w);">Eco Flex · 5 pax</span>
+          <span class="fs-edit" data-next="fare">change</span>
+        </div>
+
+        <div class="checkout-stack">
+
+          <div class="co-section">
+            <div class="co-h">
+              <span class="title">Travelers (5)</span>
+              <span class="auto">✦ auto-filled from directory</span>
+            </div>
+            <div class="traveler-row">
+              <div class="tr-avatar" style="background:linear-gradient(135deg,#a78bfa,#c084fc)">WB</div>
+              <div class="tr-info"><div class="tr-name">Wasil Bahalwan <span style="color:var(--text-secondary-w);font-weight:400;font-size:13px;">(you)</span></div><div class="tr-meta">Passport SG · wasil@</div></div>
+              <span class="tr-badge">ready</span>
+            </div>
+            <div class="traveler-row">
+              <div class="tr-avatar">JT</div>
+              <div class="tr-info"><div class="tr-name">Jordan Tan</div><div class="tr-meta">Passport SG · jordan@</div></div>
+              <span class="tr-badge">ready</span>
+            </div>
+            <div class="traveler-row">
+              <div class="tr-avatar">PR</div>
+              <div class="tr-info"><div class="tr-name">Priya Ramesh</div><div class="tr-meta">Passport SG · priya@</div></div>
+              <span class="tr-badge">ready</span>
+            </div>
+            <div class="traveler-row">
+              <div class="tr-avatar">DK</div>
+              <div class="tr-info"><div class="tr-name">Daniel Kim</div><div class="tr-meta">Passport KR · daniel@</div></div>
+              <span class="tr-badge">ready</span>
+            </div>
+            <div class="traveler-row">
+              <div class="tr-avatar">AS</div>
+              <div class="tr-info"><div class="tr-name">Aisha Suriadi</div><div class="tr-meta">Passport SG · aisha@</div></div>
+              <span class="tr-badge">ready</span>
+            </div>
+          </div>
+
+          <div class="co-section">
+            <div class="co-h">
+              <span class="title">Payment</span>
+              <span class="auto">✦ corporate card preselected</span>
+            </div>
+            <div class="pay-row">
+              <div class="pic">VISA</div>
+              <div style="flex:1">
+                <div class="pname">Corporate card  ·  •••• 4521</div>
+                <div class="pmeta">Travel budget · Eng. Offsite Q2 · expires 04/28</div>
+              </div>
+              <span class="change-link">Change</span>
+            </div>
+          </div>
+
+          <div class="co-section">
+            <div class="co-h">
+              <span class="title">Approval</span>
+              <span class="auto">✦ auto-routed by policy</span>
+            </div>
+            <div class="approval-row">
+              <div class="ap-avatar" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">ML</div>
+              <div class="ap-info">
+                <div class="name">M. Lin · Director, Engineering</div>
+                <div class="meta">Usually ~6h response · auto-approved if no reply in 24h</div>
+              </div>
+              <span class="route-tag">routing →</span>
+            </div>
+          </div>
+
+          <div class="total-block">
+            <div class="total-row"><span class="lab">Eco Flex × 5 pax (ZG-54 + ZG-53)</span><span>S$4,500</span></div>
+            <div class="total-row"><span class="lab">Taxes & airport fees</span><span>S$385</span></div>
+            <div class="total-row"><span class="lab">WegoPro service</span><span>S$0 <span style="color:var(--text-secondary-w);font-size:12px;">(corp plan)</span></span></div>
+            <div class="total-row grand"><span>Total</span><span class="val">S$4,885</span></div>
+            <div class="total-note"><span>S$977 / pax</span><span class="ok">✓ S$6,000 trip budget — under by 19%</span></div>
+          </div>
+        </div>
+
+        <div class="continue-bar">
+          <button class="btn-secondary" data-next="fare">← Back</button>
+          <button class="btn-primary" data-next="success">Submit for M. Lin's approval <svg width="14" height="14"><use href="#i-arrow-right"/></svg></button>
+        </div>
+
+      </div>
+
+      <!-- STAGE 6 — SUCCESS ================================================== -->
+      <div class="canvas-inner stage" data-stage="success" hidden>
+
+        <div class="success-hero">
+          <div class="check"><svg width="32" height="32"><use href="#i-check"/></svg></div>
+          <div class="title">Booked! Tokyo offsite is locked in.</div>
+          <div class="sub">5 travelers  ·  ZIPAIR ZG-54 + ZG-53 (SIN ↔ NRT)  ·  Eco Flex  ·  S$4,885</div>
+          <div class="pnr">Booking ref <b>X7K2QM</b>  ·  Issued 2026-05-13</div>
+        </div>
+
+        <div class="receipt-card">
+          <div class="rh"><span class="rt">E-tickets (5)</span><span class="ra">⤓ Download PDF  ·  ↗ Send to travelers</span></div>
+          <div class="ticket-row"><span>Wasil Bahalwan</span><span class="tval">ZG-098-2026-04823</span></div>
+          <div class="ticket-row"><span>Jordan Tan</span><span class="tval">ZG-098-2026-04824</span></div>
+          <div class="ticket-row"><span>Priya Ramesh</span><span class="tval">ZG-098-2026-04825</span></div>
+          <div class="ticket-row"><span>Daniel Kim</span><span class="tval">ZG-098-2026-04826</span></div>
+          <div class="ticket-row"><span>Aisha Suriadi</span><span class="tval">ZG-098-2026-04827</span></div>
+        </div>
+
+        <div class="next-title">What's next <span class="hint">Pro AI suggests, based on your trip</span></div>
+
+        <div class="next-grid">
+          <div class="next-card suggested">
+            <div class="nic">🏨</div>
+            <div class="nbody">
+              <div class="nt">Add a hotel in Shibuya</div>
+              <div class="nd">11 still relevant · 7 within corp rate · ~S$1,280 total est.</div>
+            </div>
+            <span class="ncta primary">Add</span>
+          </div>
+          <div class="next-card suggested">
+            <div class="nic">📶</div>
+            <div class="nbody">
+              <div class="nt">Add eSIM × 5 for Japan</div>
+              <div class="nd">Saves ~S$60 / pax on roaming · activates on landing</div>
+            </div>
+            <span class="ncta primary">Add</span>
+          </div>
+          <div class="next-card completed">
+            <div class="nic"><svg width="16" height="16"><use href="#i-check"/></svg></div>
+            <div class="nbody">
+              <div class="nt">Calendar invites sent</div>
+              <div class="nd">All 5 travelers got iCal · auto-blocked Mon–Fri</div>
+            </div>
+            <span class="ncta ghost">View</span>
+          </div>
+          <div class="next-card completed">
+            <div class="nic"><svg width="16" height="16"><use href="#i-check"/></svg></div>
+            <div class="nbody">
+              <div class="nt">Receipt emailed</div>
+              <div class="nd">Sent to wasil@ + finance-cc@ · expense category preset</div>
+            </div>
+            <span class="ncta ghost">View</span>
+          </div>
+          <div class="next-card">
+            <div class="nic">🛡</div>
+            <div class="nbody">
+              <div class="nt">Travel insurance × 5</div>
+              <div class="nd">Optional · S$35 / pax · covers cancellation, delay, baggage</div>
+            </div>
+            <span class="ncta ghost">Add later</span>
+          </div>
+          <div class="next-card">
+            <div class="nic">🚗</div>
+            <div class="nbody">
+              <div class="nt">Airport transfer NRT → Shibuya</div>
+              <div class="nd">~S$120 group van  ·  Pro AI matches to landing time</div>
+            </div>
+            <span class="ncta ghost">Add later</span>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:var(--text-secondary-w);text-align:center;padding-top:16px;">
+          Pro AI will watch for schedule changes, price drops, and check-in windows · <span style="color:var(--brand-blue);cursor:pointer;">manage alerts</span>
+        </div>
+
+        <div class="continue-bar">
+          <button class="btn-secondary" data-next="home">Start a new trip</button>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var saved = localStorage.getItem('theme');
+    if (saved === 'dark' || saved === 'light') {
+      root.setAttribute('data-theme', saved);
+    }
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.theme-toggle');
+      if (!btn) return;
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (err) {}
+    });
+  })();
+
+  /* Rotating thinking words (per-stage word list) */
+  (function () {
+    var WORDS_BY_STAGE = {
+      home:     ['Listening', 'Parsing', 'Understanding'],
+      onward:   ['Thinking', 'Searching', 'Filtering', 'Comparing', 'Ranking'],
+      return:   ['Pairing legs', 'Pricing return', 'Comparing airlines'],
+      fare:     ['Checking policy', 'Comparing fares', 'Estimating value'],
+      checkout: ['Filling travelers', 'Routing approval', 'Validating'],
+      success:  ['Watching prices', 'Tracking schedule', 'Monitoring']
+    };
+    var idx = 0;
+    function start() {
+      var row  = document.querySelector('[data-ai-thinking]');
+      var word = row && row.querySelector('.thinking-word');
+      if (!row || !word) return;
+      setInterval(function () {
+        var stage = document.querySelector('.app').getAttribute('data-stage') || 'onward';
+        var list  = WORDS_BY_STAGE[stage] || WORDS_BY_STAGE.onward;
+        row.classList.add('swap');
+        setTimeout(function () {
+          idx = (idx + 1) % list.length;
+          word.textContent = list[idx];
+          row.classList.remove('swap');
+        }, 220);
+      }, 1800);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  })();
+
+  /* ====================================================
+     STAGE NAVIGATION
+     - data-next on buttons advances to that stage
+     - data-go on sidebar trip-items jumps to that stage
+     - .app[data-stage] drives sidebar visibility + state
+  ==================================================== */
+  (function () {
+    var STAGES = ['home', 'onward', 'return', 'fare', 'checkout', 'success'];
+    var app = document.querySelector('.app');
+
+    // Sidebar + Pro AI state per stage
+    var AI_MSG = {
+      onward:   "I need a one-way SIN→NRT flight on Wed 20 May for 5 ppl. Non-stop preferred, morning departure, capped at S$1,200/pax. Star Alliance + ZIPAIR ok.",
+      return:   "Locked the onward (ZIPAIR ZG-54). Now find a return for Sun 24 May — same airline preferred so we don't pay the mixed-carrier premium.",
+      fare:     "Both legs picked. What fare class fits? Eco Flex pays for itself if dates shift — happens ~60% of the time for this team.",
+      checkout: "All 5 travelers loaded from your directory. Routing approval to M. Lin — usually back within 6h. Heads up: skipping eSIM ~S$60/pax in roaming.",
+      success:  "✓ Booked! M. Lin auto-approved in 42 minutes. 5 e-tickets issued. Calendar invites + receipt sent. I'll watch for schedule changes & price drops."
+    };
+
+    var FLIGHT_TRIP_STATE = {
+      onward: {
+        klass: 'trip-item active',
+        right: 'step 1 of 2 · onward',
+        preview: '14 options · top pick ZIPAIR ZG-54',
+        tags: '<span class="subtag">SIN→NRT</span><span class="subtag">20 May</span><span class="subtag">Eco</span><span class="subtag">Star Alliance</span>'
+      },
+      return: {
+        klass: 'trip-item active',
+        right: 'step 2 of 2 · return',
+        preview: 'ZG-54 onward locked · finding NRT→SIN',
+        tags: '<span class="subtag">✓ ZG-54 onward</span><span class="subtag">NRT→SIN</span><span class="subtag">24 May</span>'
+      },
+      fare: {
+        klass: 'trip-item active',
+        right: 'choosing fare',
+        preview: 'ZIPAIR RT · picking fare class',
+        tags: '<span class="subtag">✓ ZG-54</span><span class="subtag">✓ ZG-53</span><span class="subtag">Eco Flex (AI rec)</span>'
+      },
+      checkout: {
+        klass: 'trip-item active',
+        right: 'ready to book',
+        preview: 'ZIPAIR RT · Eco Flex × 5 · S$4,500',
+        tags: '<span class="subtag">ZG-54</span><span class="subtag">ZG-53</span><span class="subtag">Eco Flex</span>'
+      },
+      success: {
+        klass: 'trip-item done',
+        right: '✓ booked',
+        preview: 'ZIPAIR RT · PNR X7K2QM · 5 tickets',
+        tags: '<span class="subtag">5 confirmed</span><span class="subtag">Eco Flex</span><span class="subtag">e-tickets sent</span>'
+      }
+    };
+
+    var HOTEL_STATE = {
+      onward:   { right: '11 prepared',  preview: 'Near Shibuya (venue) · 7 within corp rate', klass: 'trip-item' },
+      return:   { right: '11 prepared',  preview: 'Near Shibuya (venue) · 7 within corp rate', klass: 'trip-item' },
+      fare:     { right: '11 prepared',  preview: 'Near Shibuya (venue) · 7 within corp rate', klass: 'trip-item' },
+      checkout: { right: 'skipped',      preview: 'Will not book now',                          klass: 'trip-item skipped' },
+      success:  { right: 'skipped',      preview: 'Add anytime · 11 still relevant',            klass: 'trip-item skipped' }
+    };
+
+    var ADDONS_STATE = {
+      onward:   { right: '4 likely',  preview: 'eSIM · transfer · insurance · baggage', klass: 'trip-item' },
+      return:   { right: '4 likely',  preview: 'eSIM · transfer · insurance · baggage', klass: 'trip-item' },
+      fare:     { right: '4 likely',  preview: 'eSIM · transfer · insurance · baggage', klass: 'trip-item' },
+      checkout: { right: 'skipped',   preview: 'Will not book now',                     klass: 'trip-item skipped' },
+      success:  { right: 'skipped',   preview: 'Add anytime · eSIM still recommended',  klass: 'trip-item skipped' }
+    };
+
+    var PROAI_LABEL = {
+      onward:   'flight onward',
+      return:   'flight return',
+      fare:     'fare class',
+      checkout: 'checkout',
+      success:  'post-booking'
+    };
+
+    function $(sel, root) { return (root || document).querySelector(sel); }
+
+    function setEl(sel, html) {
+      var el = $(sel);
+      if (el) el.innerHTML = html;
+    }
+
+    function setText(sel, txt) {
+      var el = $(sel);
+      if (el) el.textContent = txt;
+    }
+
+    function setClass(sel, klass) {
+      var el = $(sel);
+      if (el) el.className = klass;
+    }
+
+    function showStage(target) {
+      if (STAGES.indexOf(target) === -1) return;
+      app.setAttribute('data-stage', target);
+
+      // Toggle stage sections
+      document.querySelectorAll('.stage').forEach(function (s) {
+        s.hidden = s.getAttribute('data-stage') !== target;
+      });
+
+      // Update sidebar (only relevant for stages with sidebar)
+      if (target !== 'home') {
+        var fs = FLIGHT_TRIP_STATE[target];
+        if (fs) {
+          setClass('[data-trip-flight]', fs.klass + (fs.klass.indexOf('active') === -1 ? '' : ''));
+          setText('[data-flight-step]',  fs.right);
+          setText('[data-flight-preview]', fs.preview);
+          setEl('[data-flight-tags]', fs.tags);
+        }
+        var hs = HOTEL_STATE[target];
+        if (hs) {
+          setClass('[data-trip-hotel]', hs.klass);
+          setText('[data-hotel-state]', hs.right);
+          setText('[data-hotel-preview]', hs.preview);
+        }
+        var as = ADDONS_STATE[target];
+        if (as) {
+          setClass('[data-trip-addons]', as.klass);
+          setText('[data-addons-state]', as.right);
+          setText('[data-addons-preview]', as.preview);
+        }
+        setText('[data-ai-msg]', AI_MSG[target] || '');
+        var proaiRight = document.querySelector('.side-header.tall .label-uppercase.right');
+        if (proaiRight) proaiRight.textContent = PROAI_LABEL[target] || '';
+      }
+
+      // Scroll canvas back to top
+      var canvas = document.querySelector('.canvas');
+      if (canvas) canvas.scrollTop = 0;
+
+      // Sync hash
+      try { history.replaceState(null, '', '#' + target); } catch (e) {}
+    }
+
+    document.addEventListener('click', function (e) {
+      var nextBtn = e.target.closest('[data-next]');
+      if (nextBtn) { showStage(nextBtn.getAttribute('data-next')); return; }
+      var goEl = e.target.closest('[data-go]');
+      if (goEl) { showStage(goEl.getAttribute('data-go')); }
+    });
+
+    // Init from hash, or default to home
+    var initial = (location.hash || '').replace('#', '');
+    showStage(STAGES.indexOf(initial) !== -1 ? initial : 'home');
+  })();
+</script>
+
+</body>
+</html>
